@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "project_sun (macOS · LLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/macos/bin/Debug/project_sun",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build project_sun (macos)"
+    },
+    {
+      "name": "project_sun (Windows · MSVC)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/windows/bin/Debug/project_sun.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build project_sun (windows)"
+    }
+  ]
+}
