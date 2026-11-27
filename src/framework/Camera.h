@@ -11,11 +11,11 @@ class Camera
  public:
   explicit Camera(sf::FloatRect area) : view_(area) {}
 
-  void follow(sf::Vector2f position) { view_.setCenter(position); }
+  void Follow(sf::Vector2f position) { view_.setCenter(position); }
 
-  void zoom(float factor) { view_.zoom(factor); }
+  void Zoom(float factor) { view_.zoom(factor); }
 
-  void apply(sf::RenderTarget& target) const { target.setView(view_); }
+  void Apply(sf::RenderTarget& target) const { target.setView(view_); }
 
  private:
   sf::View view_;

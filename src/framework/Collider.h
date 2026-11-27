@@ -12,16 +12,17 @@ class Collider
  public:
   explicit Collider(sf::FloatRect local_bounds) : local_bounds_(local_bounds) {}
 
-  [[nodiscard]] sf::FloatRect getWorldBounds(const Transform& transform) const
+  [[nodiscard]] sf::FloatRect GetWorldBounds(const Transform& transform) const
   {
     return transform.getTransform().transformRect(local_bounds_);
   }
 
-  [[nodiscard]] bool overlaps(const Transform& transform, const Collider& other,
+  // 충돌
+  [[nodiscard]] bool Overlaps(const Transform& transform, const Collider& other,
                               const Transform& otherTransform) const
   {
-    return getWorldBounds(transform)
-        .findIntersection(other.getWorldBounds(otherTransform))
+    return GetWorldBounds(transform)
+        .findIntersection(other.GetWorldBounds(otherTransform))
         .has_value();
   }
 

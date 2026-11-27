@@ -11,7 +11,7 @@ class Physics
   sf::Vector2f velocity_{};
   sf::Vector2f acceleration_{};
 
-  void update(Transform& transform, float deltaSeconds)
+  void Update(Transform& transform, float deltaSeconds)
   {
     velocity_ += acceleration_ * deltaSeconds;
     transform.move(velocity_ * deltaSeconds);

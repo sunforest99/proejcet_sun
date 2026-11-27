@@ -11,10 +11,15 @@ class Game
 {
  public:
   Game();
-  void run(Scene& scene);
+  ~Game();
+
+  void Run(std::unique_ptr<Scene> initial_scene);
+  void ChangeScene(std::unique_ptr<Scene> next_scene);
 
  private:
   sf::RenderWindow window_;
+  std::unique_ptr<Scene> scene_;
+  std::unique_ptr<Scene> next_scene_;
 };
 }  // namespace framework
 

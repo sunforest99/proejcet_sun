@@ -20,11 +20,11 @@ class Audio
   Audio(const Audio&) = delete;
   Audio& operator=(const Audio&) = delete;
 
-  void play() { sound_.play(); }
-  void pause() { sound_.pause(); }
-  void stop() { sound_.stop(); }
-  void setVolume(float volume) { sound_.setVolume(volume); }
-  void setLooping(bool loop) { sound_.setLooping(loop); }
+  void Play() { sound_.play(); }
+  void Pause() { sound_.pause(); }
+  void Stop() { sound_.stop(); }
+  void SetVolume(float volume) { sound_.setVolume(volume); }
+  void SetLooping(bool loop) { sound_.setLooping(loop); }
 
  private:
   sf::SoundBuffer buffer_;

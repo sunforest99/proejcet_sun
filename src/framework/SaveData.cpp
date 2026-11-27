@@ -6,14 +6,14 @@ namespace
 {
 constexpr const char* version = "project_sun_save_v1";
 
-bool readQuoted(std::istream& input, std::string& value)
+bool ReadQuoted(std::istream& input, std::string& value)
 {
   return (input >> std::ws).peek() == '"' &&
          static_cast<bool>(input >> std::quoted(value));
 }
 }  // namespace
 
-bool SaveData::save(const std::filesystem::path& path) const
+bool SaveData::Save(const std::filesystem::path& path) const
 {
   auto directory = path;
   directory += ".tmp";
@@ -40,7 +40,7 @@ bool SaveData::save(const std::filesystem::path& path) const
   return saved;
 }
 
-bool SaveData::load(const std::filesystem::path& path)
+bool SaveData::Load(const std::filesystem::path& path)
 {
   std::ifstream input(path, std::ios::binary);
   std::string header;
@@ -51,7 +51,7 @@ bool SaveData::load(const std::filesystem::path& path)
   {
     std::string key;
     std::string value;
-    if (!readQuoted(input, key) || !readQuoted(input, value)) return false;
+    if (!ReadQuoted(input, key) || !ReadQuoted(input, value)) return false;
 
     if (!loaded.emplace(std::move(key), std::move(value)).second) return false;
   }

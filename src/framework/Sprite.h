@@ -16,11 +16,11 @@ class Sprite : public sf::Drawable, public Transform
 
   Sprite(const sf::Texture&&) = delete;
 
-  void setTextureRect(const sf::IntRect& rect) { sprite_.setTextureRect(rect); }
+  void SetTextureRect(const sf::IntRect& rect) { sprite_.setTextureRect(rect); }
 
-  void setColor(sf::Color color) { sprite_.setColor(color); }
+  void SetColor(sf::Color color) { sprite_.setColor(color); }
 
-  [[nodiscard]] sf::FloatRect getLocalBounds() const
+  [[nodiscard]] sf::FloatRect GetLocalBounds() const
   {
     return sprite_.getLocalBounds();
   }

@@ -3,6 +3,7 @@
 
 namespace sf
 {
+class Event;
 class RenderTarget;
 }
 
@@ -13,8 +14,9 @@ class Scene
  public:
   virtual ~Scene() = default;
 
-  virtual void update(float deltaSeconds) = 0;
-  virtual void draw(sf::RenderTarget& target) const = 0;
+  virtual void OnEvent(const sf::Event&) {}
+  virtual void Update(float deltaSeconds) = 0;
+  virtual void Draw(sf::RenderTarget& target) const = 0;
 };
 }  // namespace framework
 

@@ -8,6 +8,8 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <string>
+#include <memory>
 
 // SFML
 #include <SFML/Audio.hpp>
