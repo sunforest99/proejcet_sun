@@ -5,7 +5,7 @@ namespace sf
 {
 class Event;
 class RenderTarget;
-}
+}  // namespace sf
 
 namespace framework
 {

@@ -1,6 +1,8 @@
 #ifndef PHYSICS_H_
 #define PHYSICS_H_
 
+#include <SFML/System/Vector2.hpp>
+
 #include "Transform.h"
 
 namespace framework

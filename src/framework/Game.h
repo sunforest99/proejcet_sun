@@ -3,6 +3,8 @@
 
 #include <SFML/Graphics/RenderWindow.hpp>
 
+#include <memory>
+
 namespace framework
 {
 class Scene;

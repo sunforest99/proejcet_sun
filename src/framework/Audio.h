@@ -5,6 +5,8 @@
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
 
+#include <filesystem>
+
 namespace framework
 {
 class Audio

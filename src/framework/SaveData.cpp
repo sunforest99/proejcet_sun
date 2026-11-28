@@ -1,5 +1,13 @@
 #include "SaveData.h"
 
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <istream>
+#include <string>
+#include <system_error>
+#include <utility>
+
 namespace framework
 {
 namespace

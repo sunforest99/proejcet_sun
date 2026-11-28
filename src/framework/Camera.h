@@ -1,8 +1,10 @@
 #ifndef CAMERA_H_
 #define CAMERA_H_
 
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/View.hpp>
+#include <SFML/System/Vector2.hpp>
 
 namespace framework
 {

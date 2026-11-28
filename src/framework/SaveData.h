@@ -1,6 +1,10 @@
 #ifndef SAVEDATA_H_
 #define SAVEDATA_H_
 
+#include <filesystem>
+#include <map>
+#include <string>
+
 namespace framework
 {
 class SaveData
