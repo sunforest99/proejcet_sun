@@ -50,30 +50,43 @@ Tile UndergroundTile(std::uint32_t seed, int column, int row)
 
   return (vein >> 20) & 1u ? Tile::Scrap : Tile::Fuel;
 }
+
+int SurfaceRow(std::uint32_t seed, int column)
+{
+  constexpr int kMinSurfaceRow = 11;
+  return kMinSurfaceRow +
+      static_cast<int>(Hash(seed, FloorDivide(column, kPlateauWidth)) %
+                       (WorldGenerator::kSurfaceRows - kMinSurfaceRow));
+}
+
+Tile ColumnTile(std::uint32_t seed, sf::Vector2i cell, int surface)
+{
+  if (cell.y < surface || cell.y >= WorldGenerator::kWorldRows) return Tile::Empty;
+
+  const int depth = cell.y - surface;
+  if (depth == 0) return SurfaceTile(seed, cell.x);
+  return depth <= 2 ? Tile::Soil : UndergroundTile(seed, cell.x, cell.y);
+}
 }  // namespace
+
+Tile WorldGenerator::TileAt(std::uint32_t seed, sf::Vector2i cell)
+{
+  return ColumnTile(seed, cell, SurfaceRow(seed, cell.x));
+}
 
 TileGrid WorldGenerator::Generate(std::uint32_t seed, int first_column, int first_row)
 {
-  constexpr int kMinSurfaceRow = 11;
   TileGrid grid(kChunkSize);
   for (int x = 0; x < grid.Size().x; ++x)
   {
     const int world_x = first_column + x;
-    const int surface = kMinSurfaceRow +
-        static_cast<int>(Hash(seed, FloorDivide(world_x, kPlateauWidth)) %
-                         (kSurfaceRows - kMinSurfaceRow));
+    const int surface = SurfaceRow(seed, world_x);
 
     for (int y = 0; y < grid.Size().y; ++y)
     {
       const int world_y = first_row + y;
-      if (world_y < surface) continue;
-      if (world_y >= kWorldRows) break;
-
-      const int depth = world_y - surface;
-      const auto tile = depth == 0 ? SurfaceTile(seed, world_x)
-                       : depth <= 2 ? Tile::Soil
-                                    : UndergroundTile(seed, world_x, world_y);
-      grid.Set({x, y}, tile);
+      const auto tile = ColumnTile(seed, {world_x, world_y}, surface);
+      if (tile != Tile::Empty) grid.Set({x, y}, tile);
     }
   }
   return grid;

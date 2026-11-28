@@ -17,6 +17,7 @@ class WorldGenerator
   static constexpr int kUndergroundDepth = 2048;
   static constexpr int kWorldRows = kSurfaceRows + kUndergroundDepth;
 
+  [[nodiscard]] static Tile TileAt(std::uint32_t seed, sf::Vector2i cell);
   [[nodiscard]] static TileGrid Generate(std::uint32_t seed, int first_column, int first_row = 0);
 };
 }  // namespace game

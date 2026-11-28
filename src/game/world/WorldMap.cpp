@@ -105,26 +105,21 @@ WorldMap::WorldMap(std::uint32_t seed)
     : seed_(seed), grid_(WorldGenerator::Generate(seed, 0))
 {
   const int center = grid_.Size().x / 2;
-  for (int offset = 0; offset <= kSearchRadius; ++offset)
+  auto start = CheckStart(grid_, center);
+  for (int offset = 1; !start && offset <= kSearchRadius; ++offset)
   {
-    if (const auto start = CheckStart(grid_, center - offset))
-    {
-      start_ = *start;
-      return;
-    }
-    if (offset != 0)
-      if (const auto start = CheckStart(grid_, center + offset))
-      {
-        start_ = *start;
-        return;
-      }
+    start = CheckStart(grid_, center - offset);
+    if (!start) start = CheckStart(grid_, center + offset);
   }
 
-  PrepareStart(grid_, center);
-  const auto start = CheckStart(grid_, center);
-  if (!start) throw std::logic_error("Prepared starting area failed validation");
+  if (!start)
+  {
+    PrepareStart(grid_, center);
+    start = CheckStart(grid_, center);
+    if (!start) throw std::logic_error("Prepared starting area failed validation");
+    start->prepared = true;
+  }
   start_ = *start;
-  start_.prepared = true;
 }
 
 void WorldMap::UpdateVisible(sf::Vector2f center, sf::Vector2f view_size)
@@ -168,6 +163,25 @@ std::optional<Tile> WorldMap::LoadedTile(sf::Vector2i cell) const
   const sf::Vector2i local{cell.x - chunk.x * kChunkSize.x, cell.y - chunk.y * kChunkSize.y};
   if (!grid || !grid->Contains(local)) return std::nullopt;
   return grid->Get(local);
+}
+
+std::vector<sf::FloatRect> WorldMap::SolidsIn(sf::FloatRect bounds) const
+{
+  const auto first = TileGrid::WorldToTile(bounds.position);
+  const auto last = TileGrid::WorldToTile(bounds.position + bounds.size);
+  constexpr sf::Vector2f kTileSize(TileGrid::kTileSize, TileGrid::kTileSize);
+  std::vector<sf::FloatRect> solids;
+
+  for (int y = std::max(0, first.y); y <= std::min(last.y, WorldGenerator::kWorldRows - 1); ++y)
+    for (int x = first.x; x <= last.x; ++x)
+    {
+      const sf::Vector2i cell{x, y};
+      const auto loaded = LoadedTile(cell);
+      const auto tile = loaded ? *loaded : WorldGenerator::TileAt(seed_, cell);
+      if (tile != Tile::Empty)
+        solids.emplace_back(TileGrid::TileToWorld(cell), kTileSize);
+    }
+  return solids;
 }
 
 void WorldMap::Draw(sf::RenderTarget& target) const

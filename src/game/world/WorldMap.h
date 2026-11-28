@@ -2,12 +2,14 @@
 #ifndef GAME_WORLD_MAP_H_
 #define GAME_WORLD_MAP_H_
 
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <cstdint>
 #include <map>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include "TileGrid.h"
 
@@ -38,6 +40,7 @@ class WorldMap
   [[nodiscard]] const Start& Spawn() const { return start_; }
   void UpdateVisible(sf::Vector2f center, sf::Vector2f view_size);
   [[nodiscard]] std::optional<Tile> LoadedTile(sf::Vector2i cell) const;
+  [[nodiscard]] std::vector<sf::FloatRect> SolidsIn(sf::FloatRect bounds) const;
   void Draw(sf::RenderTarget& target) const;
 
  private:

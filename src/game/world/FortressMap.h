@@ -1,7 +1,8 @@
-// FortressMap은 시작 성채 타일을 로컬 좌표에 두고, 위치로 전체를 배치한다.
+// FortressMap은 시작 성채 타일을 로컬 좌표에 두고 전달받은 변환으로 그린다.
 #ifndef GAME_FORTRESS_MAP_H_
 #define GAME_FORTRESS_MAP_H_
 
+#include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include "TileGrid.h"
@@ -16,17 +17,15 @@ namespace game
 class FortressMap
 {
  public:
-  static constexpr sf::Vector2i kSize{4, 3};
+  static constexpr sf::Vector2i kSize{6, 5};
 
   FortressMap();
-  void SetPosition(sf::Vector2f position) { position_ = position; }
-  [[nodiscard]] sf::Vector2f Position() const { return position_; }
+  [[nodiscard]] sf::Vector2f PlayerSpawn(sf::Vector2f player_size) const;
   [[nodiscard]] const TileGrid& Grid() const { return grid_; }
-  void Draw(sf::RenderTarget& target) const;
+  void Draw(sf::RenderTarget& target, sf::RenderStates states) const;
 
  private:
   TileGrid grid_{kSize};
-  sf::Vector2f position_{};
 };
 }  // namespace game
 
