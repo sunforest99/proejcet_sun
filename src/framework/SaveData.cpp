@@ -30,7 +30,8 @@ bool SaveData::Save(const std::filesystem::path& path) const
   std::error_code error;
   if (!std::filesystem::create_directory(directory, error))
   {
-    spdlog::warn("Could not reserve save directory {}: {}", directory.u8string(),
+    spdlog::warn("Could not reserve save directory {}: {}",
+                 directory.u8string(),
                  error ? error.message() : "already exists");
     return false;
   }
@@ -49,17 +50,20 @@ bool SaveData::Save(const std::filesystem::path& path) const
     std::filesystem::rename(temporary, path, error);
     saved = !error;
     if (error)
-      spdlog::warn("Could not replace save file {}: {}", path.u8string(), error.message());
+      spdlog::warn("Could not replace save file {}: {}", path.u8string(),
+                   error.message());
   }
   else
   {
-    spdlog::warn("Could not write temporary save file {}", temporary.u8string());
+    spdlog::warn("Could not write temporary save file {}",
+                 temporary.u8string());
   }
 
   std::filesystem::remove(temporary, error);
   std::filesystem::remove(directory, error);
   if (error)
-    spdlog::warn("Could not clean up save directory {}: {}", directory.u8string(), error.message());
+    spdlog::warn("Could not clean up save directory {}: {}",
+                 directory.u8string(), error.message());
 
   if (saved && spdlog::should_log(spdlog::level::debug))
     spdlog::debug("Save written: {}", path.u8string());

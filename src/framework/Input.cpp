@@ -26,13 +26,11 @@ void Input::HandleEvent(const sf::Event& event)
 {
   if (const auto* key = event.getIf<sf::Event::KeyPressed>())
   {
-    if (held_keys_.insert(key->scancode).second)
-      UpdateBindings();
+    if (held_keys_.insert(key->scancode).second) UpdateBindings();
   }
   else if (const auto* key = event.getIf<sf::Event::KeyReleased>())
   {
-    if (held_keys_.erase(key->scancode))
-      UpdateBindings();
+    if (held_keys_.erase(key->scancode)) UpdateBindings();
   }
   else if (event.is<sf::Event::FocusLost>())
   {
@@ -46,11 +44,11 @@ void Input::UpdateBindings()
   for (auto& entry : bindings_)
   {
     auto& binding = entry.second;
-    const bool held = std::any_of(binding.keys.begin(), binding.keys.end(),
-                                 [this](Key key) { return held_keys_.count(key) != 0; });
+    const bool held =
+        std::any_of(binding.keys.begin(), binding.keys.end(),
+                    [this](Key key) { return held_keys_.count(key) != 0; });
     const bool pressed = !binding.held && held;
-    if (pressed)
-      spdlog::debug("Input action pressed: {}", entry.first);
+    if (pressed) spdlog::debug("Input action pressed: {}", entry.first);
     binding.pressed |= pressed;
     binding.released |= binding.held && !held;
     binding.held = held;

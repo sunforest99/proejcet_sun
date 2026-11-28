@@ -1,8 +1,14 @@
+/*=====================================================================
+ * Game | 창과 메인 루프를 관리하고 현재 씬 하나를 소유한다.
+ * Run()에 첫 씬을 넘긴다. 이후 ChangeScene()은 교체를 예약하고,
+ * 현재 씬의 Update()가 끝난 뒤 적용한다. 입력과 리소스는 GetInput()과
+ * GetResources()로 접근하며 씬을 바꿔도 유지된다.
+ *==================================================================== */
+
 #ifndef GAME_H_
 #define GAME_H_
 
 #include <SFML/Graphics/RenderWindow.hpp>
-
 #include <filesystem>
 #include <memory>
 

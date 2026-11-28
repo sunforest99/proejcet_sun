@@ -10,8 +10,10 @@ namespace framework
 {
 void SpriteAnimation::Play(Clip clip)
 {
-  if (clip.frames.empty() || !std::isfinite(clip.frame_seconds) || clip.frame_seconds <= 0.f)
-    throw std::invalid_argument("Animation requires frames and a positive frame interval");
+  if (clip.frames.empty() || !std::isfinite(clip.frame_seconds) ||
+      clip.frame_seconds <= 0.f)
+    throw std::invalid_argument(
+        "Animation requires frames and a positive frame interval");
 
   clip_ = std::move(clip);
   elapsed_ = 0.0;
@@ -21,10 +23,12 @@ void SpriteAnimation::Play(Clip clip)
 
 void SpriteAnimation::Update(float delta_seconds)
 {
-  if (finished_ || !std::isfinite(delta_seconds) || delta_seconds <= 0.f) return;
+  if (finished_ || !std::isfinite(delta_seconds) || delta_seconds <= 0.f)
+    return;
 
   elapsed_ += delta_seconds;
-  const double duration = static_cast<double>(clip_.frame_seconds) * clip_.frames.size();
+  const double duration =
+      static_cast<double>(clip_.frame_seconds) * clip_.frames.size();
   if (elapsed_ >= duration)
   {
     if (!clip_.looping)
@@ -40,12 +44,8 @@ void SpriteAnimation::Update(float delta_seconds)
 
 void SpriteAnimation::Apply(Sprite& sprite) const
 {
-  if (!clip_.frames.empty())
-    sprite.SetTextureRect(clip_.frames[frame_]);
+  if (!clip_.frames.empty()) sprite.SetTextureRect(clip_.frames[frame_]);
 }
 
-bool SpriteAnimation::IsFinished() const
-{
-  return finished_;
-}
+bool SpriteAnimation::IsFinished() const { return finished_; }
 }  // namespace framework

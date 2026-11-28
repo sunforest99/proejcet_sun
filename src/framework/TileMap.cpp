@@ -1,10 +1,10 @@
 #include "TileMap.h"
 
+#include <spdlog/spdlog.h>
+
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
-#include <spdlog/spdlog.h>
-
 #include <cmath>
 #include <fstream>
 #include <stdexcept>
@@ -40,15 +40,23 @@ TileMap TileMap::Load(const std::filesystem::path& path, float tile_size)
                                   static_cast<float>(row) * tile_size);
       switch (line[column])
       {
-        case '.': break;
-        case '#': map.solids_.emplace_back(position, sf::Vector2f(tile_size, tile_size)); break;
-        case 'C': map.checkpoints_.push_back(position); break;
+        case '.':
+          break;
+        case '#':
+          map.solids_.emplace_back(position,
+                                   sf::Vector2f(tile_size, tile_size));
+          break;
+        case 'C':
+          map.checkpoints_.push_back(position);
+          break;
         case 'P':
-          if (has_spawn) throw std::runtime_error(location + " has a second player spawn");
+          if (has_spawn)
+            throw std::runtime_error(location + " has a second player spawn");
           has_spawn = true;
           map.spawn_ = position;
           break;
-        default: throw std::runtime_error(location + " contains an unknown tile");
+        default:
+          throw std::runtime_error(location + " contains an unknown tile");
       }
     }
     ++row;
@@ -56,9 +64,10 @@ TileMap TileMap::Load(const std::filesystem::path& path, float tile_size)
 
   if (file.bad()) throw std::runtime_error("Could not read map " + name);
   if (!has_spawn) throw std::runtime_error("Map has no player spawn: " + name);
-  map.world_size_ = {static_cast<float>(width) * tile_size, static_cast<float>(row) * tile_size};
-  spdlog::debug("Map loaded: {} ({}x{} tiles, {} checkpoints)",
-                name, width, row, map.checkpoints_.size());
+  map.world_size_ = {static_cast<float>(width) * tile_size,
+                     static_cast<float>(row) * tile_size};
+  spdlog::debug("Map loaded: {} ({}x{} tiles, {} checkpoints)", name, width,
+                row, map.checkpoints_.size());
   return map;
 }
 

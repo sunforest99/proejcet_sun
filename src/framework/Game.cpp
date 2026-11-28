@@ -1,11 +1,11 @@
 #include "Game.h"
 
+#include <spdlog/spdlog.h>
+
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/System/Clock.hpp>
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/VideoMode.hpp>
-#include <spdlog/spdlog.h>
-
 #include <utility>
 
 #include "Scene.h"
@@ -13,7 +13,8 @@
 namespace framework
 {
 Game::Game(std::filesystem::path asset_root)
-    : window_(sf::VideoMode({800, 600}), "project_sun"), resources_(std::move(asset_root))
+    : window_(sf::VideoMode({800, 600}), "project_sun"),
+      resources_(std::move(asset_root))
 {
   window_.setVerticalSyncEnabled(true);
 }

@@ -9,7 +9,8 @@
 
 namespace framework
 {
-Button::Button(sf::FloatRect bounds, const sf::Font& font, const sf::String& label)
+Button::Button(sf::FloatRect bounds, const sf::Font& font,
+               const sf::String& label)
     : bounds_(bounds), background_(bounds.size), label_(font, label, 26)
 {
   background_.setPosition(bounds.position);
@@ -37,8 +38,8 @@ bool Button::OnEvent(const sf::Event& event, const sf::RenderTarget& target,
     pressed_ = false;
     return clicked;
   }
-  else if (event.is<sf::Event::FocusLost>() || event.is<sf::Event::MouseLeft>() ||
-           event.is<sf::Event::Resized>())
+  else if (event.is<sf::Event::FocusLost>() ||
+           event.is<sf::Event::MouseLeft>() || event.is<sf::Event::Resized>())
   {
     hovered_ = false;
     if (!event.is<sf::Event::MouseLeft>()) pressed_ = false;
@@ -55,8 +56,8 @@ void Button::Draw(sf::RenderTarget& target) const
 {
   auto background = background_;
   background.setFillColor(pressed_ && hovered_ ? sf::Color(34, 93, 141)
-                          : hovered_ ? sf::Color(64, 144, 203)
-                                     : sf::Color(46, 111, 168));
+                          : hovered_           ? sf::Color(64, 144, 203)
+                                               : sf::Color(46, 111, 168));
   target.draw(background);
   target.draw(label_);
 }

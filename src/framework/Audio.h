@@ -1,10 +1,15 @@
+/*=====================================================================
+ * Audio | 짧은 효과음을 파일에서 읽어 재생한다.
+ * Play(), Pause(), Stop()으로 재생을 제어하고 SetVolume()은 0~100을 받는다.
+ * 긴 배경음악은 Audio::Music으로 파일을 열어 스트리밍한다.
+ *==================================================================== */
+
 #ifndef AUDIO_H_
 #define AUDIO_H_
 
 #include <SFML/Audio/Music.hpp>
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
-
 #include <filesystem>
 
 namespace framework

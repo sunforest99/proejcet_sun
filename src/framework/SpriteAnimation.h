@@ -1,8 +1,14 @@
+/*=====================================================================
+ * SpriteAnimation | 스프라이트 시트의 프레임을 시간에 따라 바꾼다.
+ * Clip에 프레임 목록, 프레임 간격(초), 반복 여부를 넣고 Play()로 시작한다.
+ * 매 프레임 Update() 다음 Apply(sprite)를 호출한다. 한 번만 재생하는 클립은
+ * 마지막 프레임에 멈추며 IsFinished()로 종료를 확인할 수 있다.
+ *==================================================================== */
+
 #ifndef FRAMEWORK_SPRITE_ANIMATION_H_
 #define FRAMEWORK_SPRITE_ANIMATION_H_
 
 #include <SFML/Graphics/Rect.hpp>
-
 #include <cstddef>
 #include <vector>
 

@@ -1,0 +1,4 @@
+If:
+  PathMatch: src/.*
+CompileFlags:
+  Remove: [-include-pch, -include, -Winvalid-pch]

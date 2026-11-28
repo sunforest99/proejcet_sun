@@ -1,3 +1,9 @@
+/*=====================================================================
+ * pch.h | CMake가 미리 컴파일하는 공용 헤더 모음.
+ * 표준 라이브러리, SFML, spdlog, 프레임워크 헤더를 묶는다.
+ * CMake가 적용하므로 각 .cpp에서 pch.h를 직접 포함할 필요는 없다.
+ *==================================================================== */
+
 #ifndef PCH_H_
 #define PCH_H_
 
@@ -6,8 +12,8 @@
 #include <fstream>
 #include <iomanip>
 #include <map>
-#include <string>
 #include <memory>
+#include <string>
 #include <utility>
 
 // SFML

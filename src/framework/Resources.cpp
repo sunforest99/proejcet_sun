@@ -1,8 +1,8 @@
 #include "Resources.h"
 
-#include <SFML/System/Exception.hpp>
 #include <spdlog/spdlog.h>
 
+#include <SFML/System/Exception.hpp>
 #include <stdexcept>
 #include <utility>
 
@@ -23,14 +23,16 @@ const Resource& GetOrLoad(std::map<std::filesystem::path, Resource>& cache,
   }
   catch (const sf::Exception& error)
   {
-    throw std::runtime_error("Could not load asset " + path.u8string() + ": " + error.what());
+    throw std::runtime_error("Could not load asset " + path.u8string() + ": " +
+                             error.what());
   }
 }
 }  // namespace
 
 Resources::Resources(std::filesystem::path root) : root_(std::move(root)) {}
 
-std::filesystem::path Resources::Resolve(const std::filesystem::path& path) const
+std::filesystem::path Resources::Resolve(
+    const std::filesystem::path& path) const
 {
   return (root_ / path).lexically_normal();
 }
@@ -45,7 +47,8 @@ const sf::Font& Resources::GetFont(const std::filesystem::path& path)
   return GetOrLoad(fonts_, Resolve(path));
 }
 
-const sf::SoundBuffer& Resources::GetSoundBuffer(const std::filesystem::path& path)
+const sf::SoundBuffer& Resources::GetSoundBuffer(
+    const std::filesystem::path& path)
 {
   return GetOrLoad(sounds_, Resolve(path));
 }
