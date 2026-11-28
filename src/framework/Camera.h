@@ -6,6 +6,8 @@
 #include <SFML/Graphics/View.hpp>
 #include <SFML/System/Vector2.hpp>
 
+#include "Viewport.h"
+
 namespace framework
 {
 class Camera
@@ -17,7 +19,12 @@ class Camera
 
   void Zoom(float factor) { view_.zoom(factor); }
 
-  void Apply(sf::RenderTarget& target) const { target.setView(view_); }
+  void Apply(sf::RenderTarget& target) const
+  {
+    auto fitted = view_;
+    fitted.setViewport(FitViewport(view_.getSize(), target.getSize()));
+    target.setView(fitted);
+  }
 
  private:
   sf::View view_;

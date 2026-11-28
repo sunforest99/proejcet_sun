@@ -15,8 +15,12 @@ class Physics
 
   void Update(Transform& transform, float deltaSeconds)
   {
-    velocity_ += acceleration_ * deltaSeconds;
-    transform.move(velocity_ * deltaSeconds);
+    transform.move(GetStep(deltaSeconds));
+  }
+  [[nodiscard]] sf::Vector2f GetStep(float delta_seconds)
+  {
+    velocity_ += acceleration_ * delta_seconds;
+    return velocity_ * delta_seconds;
   }
 };
 }  // namespace framework

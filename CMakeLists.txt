@@ -9,29 +9,51 @@ FetchContent_Declare(
     GIT_TAG 3.1.0
     GIT_SHALLOW TRUE
 )
-FetchContent_MakeAvailable(SFML)
+FetchContent_Declare(
+    spdlog
+    GIT_REPOSITORY https://github.com/gabime/spdlog.git
+    GIT_TAG v1.17.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SFML spdlog)
 
-file(GLOB_RECURSE project_sources CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
+file(GLOB_RECURSE framework_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/*.h"
+)
+file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h"
 )
 
-add_executable(project_sun ${project_sources})
-
-target_include_directories(project_sun PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_precompile_headers(project_sun PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/pch.h")
-
-target_compile_features(project_sun PRIVATE cxx_std_17)
-set_target_properties(project_sun PROPERTIES
-    CXX_EXTENSIONS OFF
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
-)
-target_link_libraries(project_sun PRIVATE
+add_library(project_sun_framework STATIC ${framework_sources})
+target_include_directories(project_sun_framework PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(project_sun_framework PUBLIC cxx_std_17)
+target_precompile_headers(project_sun_framework PRIVATE src/framework/pch.h)
+target_link_libraries(project_sun_framework PUBLIC
     SFML::Audio
     SFML::Graphics
     SFML::Network
     SFML::Window
     SFML::System
+    spdlog::spdlog
+)
+
+add_executable(project_sun ${game_sources})
+target_link_libraries(project_sun PRIVATE project_sun_framework)
+target_precompile_headers(project_sun PRIVATE src/framework/pch.h)
+
+set(test_assets "${CMAKE_CURRENT_BINARY_DIR}/test-assets")
+foreach(asset IN ITEMS level.txt player.png checkpoint.wav)
+    configure_file("assets/test_scene/${asset}" "${test_assets}/${asset}" COPYONLY)
+endforeach()
+configure_file("${sfml_SOURCE_DIR}/examples/tennis/resources/tuffy.ttf"
+               "${test_assets}/tuffy.ttf" COPYONLY)
+target_compile_definitions(project_sun PRIVATE PROJECT_SUN_TEST_ASSETS="${test_assets}")
+
+set_target_properties(project_sun_framework project_sun PROPERTIES
+    CXX_EXTENSIONS OFF
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
 )
 
 # clangd also checks the top-level build directory for the compilation database.
