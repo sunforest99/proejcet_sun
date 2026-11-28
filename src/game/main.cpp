@@ -6,8 +6,8 @@
 #include <memory>
 #include <string_view>
 
-#include "MenuScene.h"
-#include "TestScene.h"
+#include "game/scenes/MenuScene.h"
+#include "game/scenes/TestScene.h"
 #include "framework/Game.h"
 
 int main(int argc, char** argv)

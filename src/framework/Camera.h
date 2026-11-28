@@ -25,6 +25,7 @@ class Camera
   void Follow(sf::Vector2f position) { view_.setCenter(position); }
 
   void Zoom(float factor) { view_.zoom(factor); }
+  void SetSize(sf::Vector2f size) { view_.setSize(size); }
 
   void Apply(sf::RenderTarget& target) const
   {

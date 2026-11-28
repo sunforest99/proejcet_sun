@@ -1,0 +1,22 @@
+// DrawMiniMap은 현재 카메라 주변 지형과 플레이어·성채 위치를 UI에 표시한다.
+#ifndef GAME_MINI_MAP_H_
+#define GAME_MINI_MAP_H_
+
+#include <SFML/Graphics/View.hpp>
+#include <SFML/System/Vector2.hpp>
+
+namespace sf
+{
+class Font;
+class RenderTarget;
+}
+
+namespace game
+{
+class WorldMap;
+
+void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View& camera,
+                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f player, sf::Vector2f fortress);
+}  // namespace game
+
+#endif

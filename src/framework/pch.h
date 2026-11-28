@@ -8,6 +8,7 @@
 #define PCH_H_
 
 // C++
+// IWYU pragma: begin_keep
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -25,7 +26,6 @@
 
 // Logging
 #include <spdlog/spdlog.h>
-namespace Debug = spdlog;
 
 // Framework
 #include "Audio.h"
@@ -46,5 +46,8 @@ namespace Debug = spdlog;
 #include "TriggerTracker.h"
 #include "UICamera.h"
 #include "Viewport.h"
+// IWYU pragma: end_keep
+
+namespace Debug = spdlog;
 
 #endif
