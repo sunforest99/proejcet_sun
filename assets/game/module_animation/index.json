@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "clips": {
+    "diesel_engine": {
+      "sheet": "diesel_engine.png",
+      "frame_size_px": {
+        "width": 144,
+        "height": 128
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 128,
+        "height": 96
+      }
+    },
+    "diesel_generator": {
+      "sheet": "diesel_generator.png",
+      "frame_size_px": {
+        "width": 112,
+        "height": 128
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 96,
+        "height": 96
+      }
+    },
+    "fuel_tank": {
+      "sheet": "fuel_tank.png",
+      "frame_size_px": {
+        "width": 80,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 64,
+        "height": 64
+      }
+    },
+    "hand_crank_generator": {
+      "sheet": "hand_crank_generator.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 64
+      },
+      "columns": 7,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 32
+      }
+    },
+    "ladder_stairs": {
+      "sheet": "ladder_stairs.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 128
+      },
+      "columns": 9,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 96
+      }
+    },
+    "lord_hall": {
+      "sheet": "lord_hall.png",
+      "frame_size_px": {
+        "width": 144,
+        "height": 256
+      },
+      "columns": 8,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 128,
+        "height": 224
+      }
+    },
+    "capsule_bunks": {
+      "sheet": "capsule_bunks.png",
+      "frame_size_px": {
+        "width": 112,
+        "height": 128
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 96,
+        "height": 96
+      }
+    },
+    "smart_farm": {
+      "sheet": "smart_farm.png",
+      "frame_size_px": {
+        "width": 144,
+        "height": 128
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 128,
+        "height": 96
+      }
+    },
+    "toilet": {
+      "sheet": "toilet.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 128
+      },
+      "columns": 9,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 96
+      }
+    },
+    "water_tap": {
+      "sheet": "water_tap.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 96
+      },
+      "columns": 8,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 64
+      }
+    },
+    "petition_box": {
+      "sheet": "petition_box.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 64
+      },
+      "columns": 7,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 32
+      }
+    },
+    "shanty_annex": {
+      "sheet": "shanty_annex.png",
+      "frame_size_px": {
+        "width": 112,
+        "height": 128
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 96,
+        "height": 96
+      }
+    },
+    "hull_cargo_net": {
+      "sheet": "hull_cargo_net.png",
+      "frame_size_px": {
+        "width": 112,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 96,
+        "height": 64
+      }
+    },
+    "autocannon": {
+      "sheet": "autocannon.png",
+      "frame_size_px": {
+        "width": 48,
+        "height": 64
+      },
+      "columns": 7,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 32,
+        "height": 32
+      }
+    },
+    "wheel_axle": {
+      "sheet": "wheel_axle.png",
+      "frame_size_px": {
+        "width": 144,
+        "height": 64
+      },
+      "columns": 4,
+      "frame_count": 30,
+      "fps": 15,
+      "footprint_px": {
+        "x": 8,
+        "y": 32,
+        "width": 128,
+        "height": 32
+      }
+    }
+  }
+}

@@ -15,8 +15,10 @@ int main(int argc, char** argv)
   try
   {
     spdlog::cfg::load_env_levels();
-    framework::Game app{std::filesystem::path(PROJECT_SUN_TEST_ASSETS)};
-    if (argc > 1 && std::string_view(argv[1]) == "--check")
+    const bool checking = argc > 1 && std::string_view(argv[1]) == "--check";
+    framework::Game app{std::filesystem::path(PROJECT_SUN_TEST_ASSETS),
+                        checking ? sf::Vector2u(800, 600) : sf::Vector2u(1344, 768)};
+    if (checking)
     {
       game::TestScene::RunChecks(app);
       return 0;

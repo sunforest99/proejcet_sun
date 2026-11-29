@@ -55,6 +55,10 @@ class WorldMap
   [[nodiscard]] std::optional<Tile> MineTile(sf::Vector2i cell);
   [[nodiscard]] Surface SurfaceAt(int column) const;
   [[nodiscard]] float GroundAt(float x) const;
+  void EnableFirstGate();
+  [[nodiscard]] bool AtWater(float left, float right) const;
+  [[nodiscard]] bool RubbleBetween(float left, float right) const;
+  [[nodiscard]] float RoughnessAt(float x) const;
   void Draw(sf::RenderTarget& target) const;
 
  private:
@@ -70,6 +74,7 @@ class WorldMap
   std::map<Chunk, TileGrid> nearby_;
   std::set<std::pair<int, int>> mined_cells_;
   Start start_{};
+  std::optional<int> gate_column_;
 };
 }  // namespace game
 

@@ -15,7 +15,16 @@ FetchContent_Declare(
     GIT_TAG v1.17.0
     GIT_SHALLOW TRUE
 )
-FetchContent_MakeAvailable(SFML spdlog)
+set(JSONCPP_WITH_TESTS OFF CACHE BOOL "Build JsonCpp tests")
+set(JSONCPP_WITH_POST_BUILD_UNITTEST OFF CACHE BOOL "Run JsonCpp post-build tests")
+set(BUILD_OBJECT_LIBS OFF CACHE BOOL "Build JsonCpp object libraries")
+FetchContent_Declare(
+    jsoncpp
+    GIT_REPOSITORY https://github.com/open-source-parsers/jsoncpp.git
+    GIT_TAG 1.9.6
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SFML spdlog jsoncpp)
 
 file(GLOB_RECURSE framework_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/framework/*.cpp"
@@ -40,10 +49,20 @@ target_link_libraries(project_sun_framework PUBLIC
 )
 
 add_executable(project_sun ${game_sources})
-target_link_libraries(project_sun PRIVATE project_sun_framework)
+target_link_libraries(project_sun PRIVATE project_sun_framework jsoncpp_static)
 target_precompile_headers(project_sun PRIVATE src/framework/pch.h)
 
 set(test_assets "${CMAKE_CURRENT_BINARY_DIR}/test-assets")
+foreach(asset IN ITEMS module_catalog.json example_builds.json atlas_mod.png atlas_hull.png)
+    configure_file("assets/game/${asset}" "${test_assets}/${asset}" COPYONLY)
+endforeach()
+file(GLOB module_animation_assets CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/module_animation/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/module_animation/index.json")
+foreach(asset IN LISTS module_animation_assets)
+    get_filename_component(name "${asset}" NAME)
+    configure_file("${asset}" "${test_assets}/module_animation/${name}" COPYONLY)
+endforeach()
 foreach(asset IN ITEMS level.txt player.png checkpoint.wav)
     configure_file("assets/test_scene/${asset}" "${test_assets}/${asset}" COPYONLY)
 endforeach()

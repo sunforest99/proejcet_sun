@@ -9,7 +9,6 @@
 #include <random>
 
 #include "PlayScene.h"
-#include "TestScene.h"
 #include "framework/Game.h"
 
 namespace game
@@ -28,8 +27,6 @@ void MenuScene::OnEvent(const sf::Event& event)
     const auto seed = static_cast<std::uint32_t>(std::random_device{}());
     game_.ChangeScene(std::make_unique<PlayScene>(game_, seed));
   }
-  else if (key && key->scancode == sf::Keyboard::Scancode::F2)
-    game_.ChangeScene(std::make_unique<TestScene>(game_));
 }
 
 void MenuScene::Draw(sf::RenderTarget& target) const

@@ -130,13 +130,13 @@ void WorldMap::UpdateVisible(sf::Vector2f center, sf::Vector2f view_size)
   first.y = std::max(0, first.y);
   last.y = std::min(kLastChunkRow, last.y);
 
-  for (auto it = nearby_.begin(); it != nearby_.end();)
+  for (auto chunk_entry = nearby_.begin(); chunk_entry != nearby_.end();)
   {
-    const auto [x, y] = it->first;
-    if (x < first.x || x > last.x || y < first.y || y > last.y)
-      it = nearby_.erase(it);
+    const auto [chunk_column, chunk_row] = chunk_entry->first;
+    if (chunk_column < first.x || chunk_column > last.x || chunk_row < first.y || chunk_row > last.y)
+      chunk_entry = nearby_.erase(chunk_entry);
     else
-      ++it;
+      ++chunk_entry;
   }
 
   for (int y = first.y; y <= last.y; ++y)
@@ -167,6 +167,12 @@ std::optional<Tile> WorldMap::LoadedTile(sf::Vector2i cell) const
 
 Tile WorldMap::ApplyMining(sf::Vector2i cell, Tile tile) const
 {
+  if (gate_column_ && cell.x >= start_.ground_cell.x + fortress_size_.x + 1 &&
+      cell.x <= *gate_column_ + fortress_size_.x + 2)
+  {
+    if (cell.y < start_.ground_cell.y) return Tile::Empty;
+    if (tile == Tile::Empty) tile = Tile::Soil;
+  }
   if (tile != Tile::Empty && mined_cells_.count({cell.x, cell.y}))
     return Tile::Empty;
   return tile;
@@ -182,10 +188,40 @@ std::optional<Tile> WorldMap::MineTile(sf::Vector2i cell)
 
 int WorldMap::SurfaceRow(int column) const
 {
+  if (gate_column_ && column >= start_.ground_cell.x + fortress_size_.x + 1 &&
+      column <= *gate_column_ + fortress_size_.x + 2)
+    return start_.ground_cell.y;
   if (start_.prepared && column >= start_.ground_cell.x - kResourceRange &&
       column <= start_.ground_cell.x + fortress_size_.x)
     return start_.ground_cell.y;
   return WorldGenerator::SurfaceRow(seed_, column);
+}
+
+void WorldMap::EnableFirstGate()
+{
+  gate_column_ = start_.ground_cell.x + fortress_size_.x + 3;
+}
+
+bool WorldMap::AtWater(float left, float right) const
+{
+  if (!gate_column_) return false;
+  const float spring = (start_.ground_cell.x - 4) * TileGrid::kTileSize;
+  const float reach = 8.f * TileGrid::kTileSize;
+  return spring >= left - reach && spring <= right + reach;
+}
+
+bool WorldMap::RubbleBetween(float left, float right) const
+{
+  if (!gate_column_) return false;
+  const float start = *gate_column_ * TileGrid::kTileSize;
+  return right > start && left < start + TileGrid::kTileSize;
+}
+
+float WorldMap::RoughnessAt(float x) const
+{
+  if (RubbleBetween(x, x + 1.f)) return 1.7f;
+  const auto surface = SurfaceAt(TileGrid::WorldToTile({x, 0.f}).x);
+  return surface.left_y == surface.right_y ? 1.f : 1.35f;
 }
 
 WorldMap::Surface WorldMap::SurfaceAt(int column) const
@@ -195,6 +231,7 @@ WorldMap::Surface WorldMap::SurfaceAt(int column) const
   int remaining_row = low_row;
   while (mined_cells_.count({column, remaining_row})) ++remaining_row;
   const float base = remaining_row * kTile;
+  if (gate_column_ == column) return {base - kTile, base - kTile, base};
   if (remaining_row != low_row) return {base, base, base};
 
   if (!mined_cells_.empty())
@@ -276,6 +313,24 @@ void WorldMap::Draw(sf::RenderTarget& target) const
       slopes.append({{left, surface.base_y}, color});
     }
     target.draw(slopes);
+  }
+
+  const int spring_column = start_.ground_cell.x - 4;
+  if (gate_column_ && spring_column >= first.x && spring_column <= last.x)
+  {
+    const float size = TileGrid::kTileSize;
+    sf::RectangleShape water({size, size / 4.f});
+    water.setPosition({spring_column * size, SurfaceAt(spring_column).left_y - size / 4.f});
+    water.setFillColor(sf::Color(73, 163, 218));
+    target.draw(water);
+  }
+
+  if (gate_column_ && *gate_column_ >= first.x && *gate_column_ <= last.x)
+  {
+    const float size = TileGrid::kTileSize;
+    block.setPosition({*gate_column_ * size, SurfaceAt(*gate_column_).left_y});
+    block.setFillColor(sf::Color(132, 136, 145));
+    target.draw(block);
   }
 
   const auto first_chunk = ChunkFor(first);

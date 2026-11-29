@@ -51,17 +51,17 @@ MoveResult MoveAndSlide(Transform& transform, Physics& physics,
 {
   const auto step = physics.GetStep(delta_seconds);
   auto bounds = collider.GetWorldBounds(transform);
-  const auto x = SweepAxis(bounds, solids, step.x, true);
-  bounds.position.x += x.distance;
-  const auto y = SweepAxis(bounds, solids, step.y, false);
-  bounds.position.y += y.distance;
-  transform.move({x.distance, y.distance});
+  const auto horizontal_sweep = SweepAxis(bounds, solids, step.x, true);
+  bounds.position.x += horizontal_sweep.distance;
+  const auto vertical_sweep = SweepAxis(bounds, solids, step.y, false);
+  bounds.position.y += vertical_sweep.distance;
+  transform.move({horizontal_sweep.distance, vertical_sweep.distance});
 
-  if (x.hit) physics.velocity_.x = 0.f;
-  if (y.hit) physics.velocity_.y = 0.f;
+  if (horizontal_sweep.hit) physics.velocity_.x = 0.f;
+  if (vertical_sweep.hit) physics.velocity_.y = 0.f;
   constexpr float kGroundProbe = 0.01f;
   const bool grounded =
       step.y >= 0.f && SweepAxis(bounds, solids, kGroundProbe, false).hit;
-  return {x.hit, y.hit && step.y < 0.f, (y.hit && step.y > 0.f) || grounded};
+  return {horizontal_sweep.hit, vertical_sweep.hit && step.y < 0.f, (vertical_sweep.hit && step.y > 0.f) || grounded};
 }
 }  // namespace framework

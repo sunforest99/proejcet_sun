@@ -82,7 +82,7 @@ bool MiniMapContains(sf::Vector2f ui_size, sf::Vector2f point)
 }
 
 void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View& camera,
-                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f fortress)
+                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f fortress, bool integer_scale)
 {
   const auto panel = MapPanel(ui_size);
   const auto camera_tile = TileGrid::WorldToTile(camera.getCenter());
@@ -95,7 +95,7 @@ void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View
     return panel.position + (position - world_start) * scale;
   };
 
-  framework::UICamera::Apply(target, ui_size);
+  framework::UICamera::Apply(target, ui_size, integer_scale);
 
   sf::RectangleShape frame(panel.size);
   frame.setPosition(panel.position);
@@ -114,12 +114,17 @@ void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View
     }
   target.draw(terrain);
 
-  sf::RectangleShape visible(camera.getSize() * scale);
-  visible.setPosition(ToMiniMap(camera.getCenter() - camera.getSize() / 2.f));
-  visible.setFillColor(sf::Color::Transparent);
-  visible.setOutlineColor(sf::Color(214, 233, 247));
-  visible.setOutlineThickness(-1.f);
-  target.draw(visible);
+  const sf::FloatRect camera_box(ToMiniMap(camera.getCenter() - camera.getSize() / 2.f),
+                                camera.getSize() * scale);
+  if (const auto clipped = panel.findIntersection(camera_box))
+  {
+    sf::RectangleShape visible(clipped->size);
+    visible.setPosition(clipped->position);
+    visible.setFillColor(sf::Color::Transparent);
+    visible.setOutlineColor(sf::Color(214, 233, 247));
+    visible.setOutlineThickness(-1.f);
+    target.draw(visible);
+  }
 
   DrawMarker(target, panel, ToMiniMap(fortress), sf::Color(248, 161, 91));
 
