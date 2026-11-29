@@ -240,6 +240,198 @@
         "width": 128,
         "height": 32
       }
+    },
+    "tbm_cutterhead": {
+      "sheet": "tbm_cutterhead.png",
+      "frame_size_px": {
+        "width": 200,
+        "height": 192
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 17,
+      "footprint_px": {
+        "x": 4,
+        "y": 0,
+        "width": 192,
+        "height": 192
+      }
+    },
+    "crusher_jaw": {
+      "sheet": "crusher_jaw.png",
+      "frame_size_px": {
+        "width": 104,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 24,
+      "fps": 17,
+      "footprint_px": {
+        "x": 4,
+        "y": 0,
+        "width": 96,
+        "height": 96
+      }
+    },
+    "tunnel_track": {
+      "sheet": "tunnel_track.png",
+      "frame_size_px": {
+        "width": 192,
+        "height": 65
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 1,
+        "width": 192,
+        "height": 64
+      }
+    },
+    "bellows_gangway": {
+      "sheet": "bellows_gangway.png",
+      "frame_size_px": {
+        "width": 32,
+        "height": 97
+      },
+      "columns": 5,
+      "frame_count": 5,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 1,
+        "width": 32,
+        "height": 96
+      }
+    },
+    "spoil_conveyor": {
+      "sheet": "spoil_conveyor.png",
+      "frame_size_px": {
+        "width": 128,
+        "height": 32
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 0,
+        "width": 128,
+        "height": 32
+      }
+    },
+    "spoil_chute": {
+      "sheet": "spoil_chute.png",
+      "frame_size_px": {
+        "width": 96,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 21,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 96
+      }
+    },
+    "segment_erector": {
+      "sheet": "segment_erector.png",
+      "frame_size_px": {
+        "width": 128,
+        "height": 78
+      },
+      "columns": 6,
+      "frame_count": 11,
+      "fps": 2,
+      "footprint_px": {
+        "x": 0,
+        "y": 14,
+        "width": 128,
+        "height": 64
+      }
+    },
+    "ground_whiskers": {
+      "sheet": "ground_whiskers.png",
+      "frame_size_px": {
+        "width": 96,
+        "height": 33
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 1,
+        "width": 96,
+        "height": 32
+      }
+    },
+    "drill_heat_boiler": {
+      "sheet": "drill_heat_boiler.png",
+      "frame_size_px": {
+        "width": 64,
+        "height": 106
+      },
+      "columns": 6,
+      "frame_count": 22,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 10,
+        "width": 64,
+        "height": 96
+      }
+    },
+    "sump_pump": {
+      "sheet": "sump_pump.png",
+      "frame_size_px": {
+        "width": 64,
+        "height": 65
+      },
+      "columns": 6,
+      "frame_count": 27,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 1,
+        "width": 64,
+        "height": 64
+      }
+    },
+    "pressure_bulkhead": {
+      "sheet": "pressure_bulkhead.png",
+      "frame_size_px": {
+        "width": 32,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 21,
+      "fps": 8,
+      "footprint_px": {
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    "sunlamp_garden": {
+      "sheet": "sunlamp_garden.png",
+      "frame_size_px": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 6,
+      "frame_count": 30,
+      "fps": 17,
+      "footprint_px": {
+        "x": 0,
+        "y": 0,
+        "width": 128,
+        "height": 96
+      }
     }
   }
 }

@@ -42,7 +42,7 @@ void Require(bool condition, const char* message)
   if (!condition) throw std::runtime_error(message);
 }
 
-void CheckFortressDriving()
+void CheckFortressDriving(const sf::Texture& terrain_atlas)
 {
   const WorldMap world(42);
   const auto start = TileGrid::TileToWorld(world.Spawn().ground_cell +
@@ -188,7 +188,7 @@ void CheckFortressDriving()
       visible.UpdateVisible(middle, {128.f, 128.f});
       ramp_preview.setView(sf::View(middle, {128.f, 128.f}));
       ramp_preview.clear(sf::Color::Transparent);
-      visible.Draw(ramp_preview);
+      visible.Draw(ramp_preview, terrain_atlas);
       ramp_preview.display();
       const auto image = ramp_preview.getTexture().copyToImage();
       Require(image.getPixel({64, 56}).a == 0 && image.getPixel({64, 72}).a != 0,
@@ -282,9 +282,23 @@ void CheckFortressMvp()
   const int decks[]{2, 3, 2, 4, 4, 4, 6, 6};
   const std::size_t counts[]{19, 50, 44, 52, 72, 77, 175, 120};
   const auto& examples = FortressMap::Examples();
-  for (std::size_t i = 0; i < examples.size(); ++i)
+  for (std::size_t i = 0; i < std::size(widths); ++i)
     Require(examples[i].CabinWidth() == widths[i] && examples[i].DeckCount() == decks[i] &&
                 examples[i].Specs().size() == counts[i], "published growth layout is preserved");
+
+  Require(examples.size() == std::size(widths) + 1 &&
+              examples.back().Has("tbm_cutterhead") && examples.back().Has("spoil_conveyor"),
+          "excavation preview loads the documented new module ids");
+  FortressSystems fabrication;
+  const auto& passage = ModuleById("bellows_gangway");
+  Require(passage.cost.fiber == 14 && !fabrication.CanAfford(passage),
+          "excavation modules require all documented construction supplies");
+  fabrication.Stock(Supply::Fiber) = 14.f;
+  Require(fabrication.CanAfford(passage), "stocked fiber enables construction");
+  fabrication.Pay(passage);
+  Require(fabrication.Stock(Supply::Fiber) == 0.f, "construction spends fiber");
+  fabrication.Refund(passage);
+  Require(fabrication.Stock(Supply::Fiber) == 14.f, "failed construction refunds fiber");
 
   const auto& blade = ModuleById("dozer_plow");
   const auto install_cell = sf::Vector2i(preset.Size().x, 3);
@@ -982,7 +996,7 @@ void TestScene::RunChecks(framework::Game& game)
 {
   CheckComponents(game);
   CheckWorldStart();
-  CheckFortressDriving();
+  CheckFortressDriving(game.GetResources().GetTexture("atlas_terrain.png"));
   CheckFortressMvp();
   CheckFortressExpansion();
   CheckFreeConstruction();
@@ -993,6 +1007,13 @@ void TestScene::RunChecks(framework::Game& game)
   play_preview.Draw(world_preview);
   world_preview.display();
   const auto image = world_preview.getTexture().copyToImage();
+  play_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::O));
+  world_preview.clear();
+  play_preview.Draw(world_preview);
+  world_preview.display();
+  Require(image.getPixel({20, 24}) != world_preview.getTexture().copyToImage().getPixel({20, 24}),
+          "operations panel appears in ordinary play");
+  play_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::O));
   Require(image.getPixel({592, 18}) == sf::Color(144, 164, 190), "minimap frame at top right");
   const auto starter = FortressMap::Haejin();
   const auto ground_cell = WorldMap(42, starter.Size()).Spawn().ground_cell;
@@ -1123,6 +1144,24 @@ void TestScene::RunChecks(framework::Game& game)
 
   PlayScene growth_preview(game, 42);
   sf::RenderTexture growth_target({1344, 768});
+  input.HandleEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Up));
+  growth_preview.Update(1.f);
+  growth_preview.Draw(growth_target);
+  const auto& sky_view = growth_target.getView();
+  Require(sky_view.getCenter().y + sky_view.getSize().y / 2.f == ground.y,
+          "upward pan aligns the bottom of the view with the fortress ground line");
+  growth_preview.OnEvent(sf::Event::MouseWheelScrolled{sf::Mouse::Wheel::Vertical, 1.f, {}});
+  growth_preview.Update(1.f);
+  growth_preview.Draw(growth_target);
+  const auto& zoomed_sky_view = growth_target.getView();
+  const float roof_row = ground.y - TileGrid::TileToWorld(starter.Size()).y -
+                         2.f * TileGrid::kTileSize;
+  const float view_top = zoomed_sky_view.getCenter().y - zoomed_sky_view.getSize().y / 2.f;
+  Require(view_top <= roof_row &&
+              view_top + zoomed_sky_view.getSize().y >= roof_row + TileGrid::kTileSize,
+          "maximum zoom keeps the entire second row above the fortress roof in view");
+  input.HandleEvent(MakeKeyEvent<sf::Event::KeyReleased>(Key::Up));
+  input.BeginFrame();
   growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::V));
   growth_preview.Draw(growth_target);
   growth_target.display();
@@ -1131,6 +1170,17 @@ void TestScene::RunChecks(framework::Game& game)
   for (unsigned int x = 24; x < 1320; ++x)
     visible_columns += overview.getPixel({x, 546}) != sf::Color(24, 27, 35);
   Require(visible_columns > 400, "growth overview draws multiple builds on one baseline");
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Left));
+  growth_preview.Draw(growth_target);
+  growth_target.display();
+  const auto excavation_preview = growth_target.getTexture().copyToImage();
+  int visible_excavation_pixels = 0;
+  for (unsigned int row = 180; row < 550; row += 4)
+    for (unsigned int column = 24; column < 1320; column += 4)
+      visible_excavation_pixels += excavation_preview.getPixel({column, row}) != sf::Color(24, 27, 35);
+  Require(visible_excavation_pixels > 1000,
+          "the excavation equipment preview renders on its own growth page");
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Right));
   growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Right));
   growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Enter));
   growth_preview.Draw(growth_target);

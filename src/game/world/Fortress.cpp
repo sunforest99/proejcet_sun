@@ -134,11 +134,7 @@ bool Fortress::FinishBuild()
   if (valid)
     map_.Install(spec, build_job_.cell);
   else
-  {
-    systems_.Stock(Supply::Scrap) += spec.cost.scrap;
-    systems_.Stock(Supply::Metal) += spec.cost.metal;
-    systems_.Stock(Supply::Parts) += spec.cost.parts;
-  }
+    systems_.Refund(spec);
   build_job_ = {};
   RefreshModules();
   return valid;
@@ -197,7 +193,7 @@ std::string_view Fortress::BuildIssue(const ModuleSpec& spec, sf::Vector2i cell)
   if (!CanRepair()) return "Anchor before building";
   if (build_job_.spec) return "Construction already in progress";
   if (const auto issue = map_.PlacementIssue(spec, cell); !issue.empty()) return issue;
-  if (!systems_.CanAfford(spec)) return "Not enough scrap, metal or parts";
+  if (!systems_.CanAfford(spec)) return "Not enough construction resources";
   return {};
 }
 

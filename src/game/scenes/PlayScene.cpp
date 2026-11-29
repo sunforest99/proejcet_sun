@@ -26,7 +26,9 @@ namespace game
 {
 namespace
 {
-
+constexpr unsigned int kDriveHudTextSize = 17;
+constexpr float kDriveHudBottomMargin = 12.f;
+constexpr int kDriveHudMaxLines = 5;
 
 std::optional<sf::Font> LoadKoreanHudFont()
 {
@@ -104,6 +106,9 @@ FortressArt LoadFortressArt(framework::Resources& resources)
       source.Fail("invalid module animation sheet: " + module_id);
   }
   if (art.animations.empty()) source.Fail("clips is empty");
+  for (const auto& module : ModuleCatalog())
+    if (module.sprite.size.x == 0 && art.animations.count(module.id) == 0)
+      source.Fail("missing animation for " + module.id);
   return art;
 }
 
@@ -123,9 +128,11 @@ PlayScene::PlayScene(framework::Game& game, std::uint32_t seed, sf::Vector2f vie
       hud_font_(korean_font_ ? *korean_font_ : minimap_font_),
       korean_hud_(korean_font_.has_value()),
       fortress_art_(LoadFortressArt(game.GetResources())),
+      terrain_atlas_(game.GetResources().GetTexture("atlas_terrain.png")),
       fortress_(FortressStart(world_, FortressMap::Haejin().Size()), 240.f, GetFuelMode(), FortressMap::Haejin(),
                 Fortress::Drive::Quadruped),
-      drive_hud_(hud_font_, "", 17)
+      drive_hud_(hud_font_, "", kDriveHudTextSize),
+      operations_hud_(hud_font_, "", 16)
 {
   world_.EnableFirstGate();
   fortress_.EnableOperations();
@@ -134,7 +141,7 @@ PlayScene::PlayScene(framework::Game& game, std::uint32_t seed, sf::Vector2f vie
   spdlog::info(u8"A/D \uc774\ub3d9 | E \uc815\ubc15 | C \ubcf4\uae09 | F \ucd94\uc801 | G \uad6c\ub3d9 | V \uc131\uc7a5 | B \uac74\uc124 | H \uc120\uccb4 | N \ubc1c\ud310 | Tab \ubaa8\ub4c8 | T \uc138\uc728 | P \ubc30\uc804 | L \ubc30\uae09");
   if (DebugAvailable()) spdlog::info("F2 opens a separate diagnostics window");
   const auto& start = world_.Spawn();
-  drive_hud_.setPosition({16.f, view_size_.y - 34.f});
+  operations_hud_.setPosition({28.f, 26.f});
   UpdateDriveHud();
   FollowFortress();
 
@@ -227,6 +234,7 @@ void PlayScene::OnEvent(const sf::Event& event)
         break;
       }
       case Key::G: fortress_.ToggleDrive(); break;
+      case Key::O: showing_operations_ = !showing_operations_; UpdateOperationsHud(); break;
       case Key::T: fortress_.Systems().CycleTax(); break;
       case Key::P: fortress_.Systems().TogglePriority(); break;
       case Key::L: fortress_.Systems().EnactRationing(); break;
@@ -240,6 +248,7 @@ void PlayScene::OnEvent(const sf::Event& event)
     if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>())
     {
       build_cell_ = BuildCell(click->position);
+      if (!build_cell_) return;
       if (placing_platform_)
       {
         if (click->button == sf::Mouse::Button::Right)
@@ -247,7 +256,7 @@ void PlayScene::OnEvent(const sf::Event& event)
           platform_start_.reset();
           build_message_ = {};
         }
-        if (build_cell_ && click->button == sf::Mouse::Button::Left)
+        if (click->button == sf::Mouse::Button::Left)
         {
           if (!platform_start_)
             platform_start_ = build_cell_;
@@ -259,10 +268,10 @@ void PlayScene::OnEvent(const sf::Event& event)
         }
         return;
       }
-      if (build_cell_ && click->button == sf::Mouse::Button::Left)
+      if (click->button == sf::Mouse::Button::Left)
         build_message_ = editing_hull_ ? fortress_.EditHull(*build_cell_, true)
                                        : fortress_.Build(ModuleCatalog()[selected_module_], *build_cell_);
-      if (build_cell_ && click->button == sf::Mouse::Button::Right)
+      if (click->button == sf::Mouse::Button::Right)
         build_message_ = editing_hull_ ? fortress_.EditHull(*build_cell_, false)
                                        : fortress_.RemoveModule(*build_cell_);
     }
@@ -355,8 +364,14 @@ bool PlayScene::HandleDebugKey(sf::Keyboard::Scancode key)
 std::optional<sf::Vector2i> PlayScene::BuildCell(sf::Vector2i pixel) const
 {
   const auto ui = framework::UICamera::MapPixel(game_.Window(), view_size_, pixel, !fractional_zoom_for_tests_);
-  if (!ui || MiniMapContains(view_size_, *ui) || drive_hud_.getGlobalBounds().contains(*ui))
+  if (!ui || MiniMapContains(view_size_, *ui))
     return std::nullopt;
+  const float drive_hud_height =
+      hud_font_.getLineSpacing(kDriveHudTextSize) * kDriveHudMaxLines + kDriveHudBottomMargin;
+  const sf::FloatRect drive_hud_area({0.f, view_size_.y - drive_hud_height},
+                                   {view_size_.x, drive_hud_height});
+  if (drive_hud_area.contains(*ui)) return std::nullopt;
+  if (showing_operations_ && OperationsPanelBounds().contains(*ui)) return std::nullopt;
   const auto world = camera_center_ + (*ui - view_size_ / 2.f) / camera_zoom_;
   return TileGrid::WorldToTile(fortress_.LocalPose().getInverse().transformPoint(world));
 }
@@ -406,6 +421,7 @@ void PlayScene::Update(float delta_seconds)
     FollowFortress();
   }
 
+  UpdateOperationsHud();
   build_cell_ = building_ && pointer_pixel_ ? BuildCell(*pointer_pixel_) : std::nullopt;
   UpdateDriveHud();
   UpdateDebugWindow();
@@ -413,7 +429,7 @@ void PlayScene::Update(float delta_seconds)
 
 void PlayScene::FollowFortress()
 {
-  constexpr float kLookUp = 2.5f * TileGrid::kTileSize;
+  constexpr float kLookUp = 3.5f * TileGrid::kTileSize;
   const float offset = fractional_zoom_for_tests_ ? 0.f : kLookUp;
   SetCameraCenter(fortress_.Position() + fortress_.Size() / 2.f - sf::Vector2f(0.f, offset));
 }
@@ -424,10 +440,14 @@ void PlayScene::SetCameraCenter(sf::Vector2f center)
       WorldGenerator::kWorldRows * TileGrid::kTileSize;
   const auto view_size = view_size_ / camera_zoom_;
   const auto half_view = view_size / 2.f;
-  const float sky_margin = fractional_zoom_for_tests_ ? 0.f :
-      (3.5f + 4.f * std::max(0, fortress_.Decks() - 2)) * TileGrid::kTileSize;
+  const float fortress_bottom = fortress_.Position().y + fortress_.Size().y;
+  constexpr float kRoofConstructionMargin = 2.f * TileGrid::kTileSize;
+  const float roof_construction_top = fortress_bottom - fortress_.Size().y - kRoofConstructionMargin;
+  const float top_limit = fractional_zoom_for_tests_ ? half_view.y
+      : std::min(fortress_bottom - half_view.y, roof_construction_top + half_view.y);
+  const float bottom_limit = kWorldHeight - half_view.y;
   camera_center_ = {
-      center.x, std::clamp(center.y, half_view.y - sky_margin, kWorldHeight - half_view.y)};
+      center.x, std::clamp(center.y, std::min(top_limit, bottom_limit), bottom_limit)};
   world_.UpdateVisible(camera_center_, view_size);
   camera_.Follow(camera_center_);
 }
@@ -494,7 +514,7 @@ std::string PlayScene::DiagnosticsText() const
     text += spdlog::fmt_lib::format("Cost {} scrap, {} metal, {} parts\n",
                                   spec.cost.scrap, spec.cost.metal, spec.cost.parts);
     if (fortress_.BuildSeconds() > 0.f)
-      text += spdlog::fmt_lib::format("Build {:.1f}systems remaining\n", fortress_.BuildSeconds());
+      text += spdlog::fmt_lib::format("Build {:.1f}s remaining\n", fortress_.BuildSeconds());
     if (build_cell_)
     {
       const auto installed = fortress_.ModuleStatusAt(*build_cell_);
@@ -525,22 +545,104 @@ void PlayScene::UpdateDriveHud()
                                                      : fortress_.BuildIssue(spec, *build_cell_))
                                    : std::string_view{};
     auto message = !build_message_.empty() ? build_message_ : issue;
+    if (message == "Not enough construction resources" && korean_hud_)
+      message = u8"건설 자원 부족";
     if (message == "Anchor before building" || message == "Anchor before editing hull")
       message = korean_hud_ ? u8"E\ub85c \uc815\ubc15\ud55c \ub4a4 \uc124\uce58" : "Press E to anchor before building";
     else if (message == "Overlaps a module")
       message = korean_hud_ ? u8"\uae30\uc874 \ubaa8\ub4c8\uacfc \uacb9\uce68" : message;
-    const auto name = editing_hull_ ? (korean_hud_ ? u8"\uc120\uccb4" : "Hull") : spec.name;
+    const auto name = editing_hull_ ? (korean_hud_ ? u8"\uc120\uccb4" : "Hull") : (korean_hud_ ? spec.display_name : spec.name);
     text = spdlog::fmt_lib::format(u8"{} | H \u00b7 N \u00b7 Tab{}{}", name,
                                   message.empty() ? "" : " | ", message);
+    if (!editing_hull_)
+    {
+      text += spdlog::fmt_lib::format(
+          korean_hud_ ? u8"\n비용  고철 {}  금속 {}  부품 {}  |  모듈 {:.1f}t  |  좌클릭 설치 · 우클릭 해체"
+                      : "\nCost  scrap {}  metal {}  parts {}  |  Module {:.1f}t  |  Left: build · Right: remove",
+          spec.cost.scrap, spec.cost.metal, spec.cost.parts, spec.mass);
+      if (spec.cost.wood > 0 || spec.cost.fiber > 0 || spec.cost.glass > 0)
+        text += spdlog::fmt_lib::format(
+            korean_hud_ ? u8"\n추가 비용  목재 {}  섬유 {}  유리 {}" : "\nExtra cost  wood {}  fiber {}  glass {}",
+            spec.cost.wood, spec.cost.fiber, spec.cost.glass);
+      if (build_cell_)
+      {
+        const auto installed = fortress_.ModuleStatusAt(*build_cell_);
+        if (!installed.empty()) text += "\n" + installed;
+      }
+    }
   }
   else
   {
     text = spdlog::fmt_lib::format(
-        korean_hud_ ? u8"연료 {:.1f}  |  고철 {}  |  {}" : "Fuel {:.1f}  |  Scrap {}  |  {}",
+        korean_hud_ ? u8"연료 {:.1f}  |  고철 {}  |  {}  |  B 건설 · O 운영" : "Fuel {:.1f}  |  Scrap {}  |  {}  |  B Build · O Operations",
         fortress_.Fuel(), fortress_.Scrap(), fortress_.Status());
   }
+  if (fortress_.BuildSeconds() > 0.f)
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"\n건설 {:.1f}초 남음" : "\nConstruction: {:.1f}s remaining",
+        fortress_.BuildSeconds());
   const auto label = FromUtf8(text);
-  if (drive_hud_.getString() != label) drive_hud_.setString(label);
+  if (drive_hud_.getString() != label)
+  {
+    drive_hud_.setString(label);
+    const auto bounds = drive_hud_.getLocalBounds();
+    drive_hud_.setPosition({16.f, view_size_.y - kDriveHudBottomMargin - bounds.position.y - bounds.size.y});
+  }
+}
+
+sf::FloatRect PlayScene::OperationsPanelBounds() const
+{
+  const auto bounds = operations_hud_.getGlobalBounds();
+  const sf::Vector2f padding{12.f, 10.f};
+  return {bounds.position - padding, bounds.size + padding * 2.f};
+}
+
+void PlayScene::UpdateOperationsHud()
+{
+  if (!showing_operations_) return;
+
+  const auto& systems = fortress_.Systems();
+  std::string text = spdlog::fmt_lib::format(
+      korean_hud_ ? u8"성채 운영  ·  O 닫기\n{}일 {:02}:{:02}  |  시민 {}명  |  총중량 {:.1f}t\n"
+                  : "Fortress operations  ·  O Close\nDay {} {:02}:{:02}  |  {} residents  |  {:.1f}t\n",
+      systems.day, systems.minute / 60, systems.minute % 60,
+      FortressSystems::kResidents, fortress_.Mass());
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"전력 {}/{}  |  인력 {}/{}\n정지  전력 부족 {}  ·  인력 부족 {}\n\n"
+                  : "Power {}/{}  |  Crew {}/{}\nOffline  power {}  ·  crew {}\n\n",
+      systems.power_supply, systems.power_demand, systems.crew_demand, FortressSystems::kWorkers,
+      systems.inactive_power, systems.inactive_crew);
+  struct StockLabel { Supply type; const char* korean; const char* english; };
+  constexpr StockLabel kStockLabels[]{
+      {Supply::Fuel, u8"연료", "Fuel"}, {Supply::Food, u8"식량", "Food"},
+      {Supply::Water, u8"물", "Water"}, {Supply::Scrap, u8"고철", "Scrap"},
+      {Supply::Metal, u8"금속", "Metal"}, {Supply::Parts, u8"부품", "Parts"},
+      {Supply::Shells, u8"포탄", "Shells"}, {Supply::Wood, u8"목재", "Wood"},
+      {Supply::Medicine, u8"약품", "Medicine"}, {Supply::Fiber, u8"섬유", "Fiber"},
+      {Supply::Glass, u8"유리", "Glass"}};
+  for (const auto& stock : kStockLabels)
+    text += spdlog::fmt_lib::format("{}  {:.1f}/{:.0f}\n",
+        korean_hud_ ? stock.korean : stock.english, systems.Stock(stock.type),
+        fortress_.SupplyCapacity(stock.type));
+
+  constexpr const char* kKoreanTax[]{u8"낮음", u8"보통", u8"높음"};
+  constexpr const char* kEnglishTax[]{"Low", "Normal", "High"};
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"화폐  {:.1f}\n\nT 세율 {}  |  P 배전 {}  |  L 배급 {}\n\n"
+                  : "Cash  {:.1f}\n\nT Tax {}  |  P Priority {}  |  L Rations {}\n\n",
+      systems.Stock(Supply::Money), korean_hud_ ? kKoreanTax[systems.tax] : kEnglishTax[systems.tax],
+      systems.food_first ? (korean_hud_ ? u8"생활 우선" : "Services") : (korean_hud_ ? u8"기타 우선" : "Other"),
+      systems.rationing ? (korean_hud_ ? u8"절약" : "Reduced") : (korean_hud_ ? u8"일반" : "Normal"));
+  if (systems.day > 1)
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"최근 06:00 정산  |  만족도 {}\n식량 {:.0f}%  ·  물 {:.0f}%\n세금 {:.1f}  ·  유지비 {:.1f}  ·  순수익 {:+.1f}"
+                    : "Last 06:00 settlement  |  Satisfaction {}\nFood {:.0f}%  ·  Water {:.0f}%\nTax {:.1f}  ·  Upkeep {:.1f}  ·  Net {:+.1f}",
+        systems.satisfaction, systems.last_food * 100.f, systems.last_water * 100.f,
+        systems.last_tax, systems.last_upkeep, systems.last_balance);
+  else
+    text += korean_hud_ ? u8"다음 정산  ·  2일차 06:00" : "Next settlement  ·  Day 2 at 06:00";
+  const auto label = FromUtf8(text);
+  if (operations_hud_.getString() != label) operations_hud_.setString(label);
 }
 
 void PlayScene::DrawGrowth(sf::RenderTarget& target) const
@@ -553,13 +655,23 @@ void PlayScene::DrawGrowth(sf::RenderTarget& target) const
   const auto& examples = FortressMap::Examples();
   if (!growth_detail_)
   {
+    constexpr std::size_t kExamplesPerPage = 8;
+    const std::size_t first = growth_index_ / kExamplesPerPage * kExamplesPerPage;
+    const std::size_t last = std::min(first + kExamplesPerPage, examples.size());
     float total = 0.f;
-    for (const auto& example : examples) total += example.VisualBounds().size.x;
+    float tallest = 0.f;
+    for (std::size_t index = first; index < last; ++index)
+    {
+      const auto size = examples[index].VisualBounds().size;
+      total += size.x;
+      tallest = std::max(tallest, size.y);
+    }
     const float gap = 8.f;
-    const float scale = (view_size_.x - 48.f - gap * (examples.size() - 1)) / total;
+    const float horizontal_scale = (view_size_.x - 48.f - gap * (last - first - 1)) / total;
     float column = 24.f;
     const float baseline = view_size_.y * 0.72f;
-    for (std::size_t index = 0; index < examples.size(); ++index)
+    const float scale = std::min(horizontal_scale, (baseline - 105.f) / tallest);
+    for (std::size_t index = first; index < last; ++index)
     {
       const auto& example = examples[index];
       const auto bounds = example.VisualBounds();
@@ -645,7 +757,7 @@ void PlayScene::Draw(sf::RenderTarget& target) const
     view.setViewport(framework::FitPixelViewport(view_size_, target.getSize()));
     target.setView(view);
   }
-  world_.Draw(target);
+  world_.Draw(target, terrain_atlas_);
   fortress_.Draw(target, fortress_art_);
   if (building_ && build_cell_)
   {
@@ -676,6 +788,15 @@ void PlayScene::Draw(sf::RenderTarget& target) const
       target, world_, world_view, view_size_, minimap_font_,
       fortress_.Position() + fortress_.Size() / 2.f, !fractional_zoom_for_tests_);
   framework::UICamera::Apply(target, view_size_, !fractional_zoom_for_tests_);
+  if (showing_operations_)
+  {
+    const auto bounds = OperationsPanelBounds();
+    sf::RectangleShape panel(bounds.size);
+    panel.setPosition(bounds.position);
+    panel.setFillColor(sf::Color(18, 25, 39, 235));
+    target.draw(panel);
+    target.draw(operations_hud_);
+  }
   target.draw(drive_hud_);
   if (debug_window_) DrawDebugCursor(target);
   target.setView(world_view);

@@ -10,7 +10,7 @@
 
 namespace game
 {
-enum class Supply { Fuel, Food, Water, Scrap, Metal, Parts, Shells, Wood, Medicine, Money, Count };
+enum class Supply { Fuel, Food, Water, Scrap, Metal, Parts, Shells, Wood, Medicine, Money, Fiber, Glass, Count };
 struct SupplyStock
 {
   float fuel = 0.f;
@@ -23,6 +23,8 @@ struct SupplyStock
   float wood = 0.f;
   float medicine = 0.f;
   float money = 0.f;
+  float fiber = 0.f;
+  float glass = 0.f;
 };
 
 enum class Mount { Interior, Roof, Underside, InsideWall, OutsideWall, Front, Rear, UnderFloor, Any };
@@ -33,6 +35,9 @@ struct ConstructionCost
   int scrap = 0;
   int metal = 0;
   int parts = 0;
+  int wood = 0;
+  int fiber = 0;
+  int glass = 0;
 };
 
 struct ModuleOperation
@@ -52,6 +57,7 @@ struct ModuleSpec
 {
   std::string id;
   std::string name;
+  std::string display_name;
   sf::Vector2i size;
   Mount mount;
   float mass;
@@ -60,7 +66,6 @@ struct ModuleSpec
   int hp;
   ConstructionCost cost;
   sf::IntRect sprite;
-  int artwork_rotation = 0;
   ModuleOperation operation;
   bool buildable = true;
 };
@@ -81,6 +86,7 @@ class FortressSystems
   [[nodiscard]] float Capacity(Supply type, const std::vector<const ModuleSpec*>& modules) const;
   [[nodiscard]] bool CanAfford(const ModuleSpec& module) const;
   void Pay(const ModuleSpec& module);
+  void Refund(const ModuleSpec& module);
   void Advance(float seconds, const std::vector<const ModuleSpec*>& modules, float shake, bool anchored = false,
                bool at_water = false, const std::vector<bool>& accessible = {});
   void CycleTax() { tax = (tax + 1) % 3; }

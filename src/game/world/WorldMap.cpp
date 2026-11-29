@@ -3,6 +3,7 @@
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/VertexArray.hpp>
 
 #include <algorithm>
@@ -88,16 +89,34 @@ void PrepareStart(TileGrid& grid, int x, sf::Vector2i fortress_size)
   grid.Set({x - 6, kGround}, Tile::Fuel);
 }
 
-sf::Color TileColor(Tile tile)
+constexpr float kTilePixels = TileGrid::kTileSize;
+
+float TerrainAtlasX(Tile tile)
 {
   switch (tile)
   {
-    case Tile::Soil: return sf::Color(114, 81, 61);
-    case Tile::Rock: return sf::Color(58, 63, 76);
-    case Tile::Scrap: return sf::Color(229, 164, 65);
-    case Tile::Fuel: return sf::Color(53, 185, 166);
-    default: return sf::Color::Transparent;
+    case Tile::Soil: return 0.f;
+    case Tile::Rock: return kTilePixels;
+    case Tile::Scrap: return 2.f * kTilePixels;
+    case Tile::Fuel: return 3.f * kTilePixels;
+    default: throw std::logic_error("Tile has no terrain artwork");
   }
+}
+
+void AppendTerrainQuad(sf::VertexArray& mesh, float left, float right,
+                       float left_top, float right_top, float bottom, float atlas_x)
+{
+  const float top = std::min(left_top, right_top);
+  const float texture_scale = kTilePixels / (bottom - top);
+  const sf::Vertex top_left{{left, left_top}, sf::Color::White,
+                           {atlas_x, (left_top - top) * texture_scale}};
+  const sf::Vertex top_right{{right, right_top}, sf::Color::White,
+                            {atlas_x + kTilePixels, (right_top - top) * texture_scale}};
+  const sf::Vertex bottom_left{{left, bottom}, sf::Color::White, {atlas_x, kTilePixels}};
+  const sf::Vertex bottom_right{{right, bottom}, sf::Color::White,
+                               {atlas_x + kTilePixels, kTilePixels}};
+  for (auto vertex : {top_left, top_right, bottom_right, top_left, bottom_right, bottom_left})
+    mesh.append(vertex);
 }
 }  // namespace
 
@@ -284,53 +303,31 @@ float WorldMap::GroundAt(float x) const
   return SurfaceAt(column).Height(x - column * TileGrid::kTileSize);
 }
 
-void WorldMap::Draw(sf::RenderTarget& target) const
+void WorldMap::Draw(sf::RenderTarget& target, const sf::Texture& terrain_atlas) const
 {
-  sf::RectangleShape block(sf::Vector2f(TileGrid::kTileSize, TileGrid::kTileSize));
-  block.setOutlineColor(sf::Color(18, 21, 29, 140));
-  block.setOutlineThickness(-1.f);
-
+  sf::VertexArray terrain(sf::PrimitiveType::Triangles);
   const auto& view = target.getView();
   const auto half_size = view.getSize() / 2.f;
   const auto first = TileGrid::WorldToTile(view.getCenter() - half_size);
   const auto last = TileGrid::WorldToTile(view.getCenter() + half_size);
   if (first.y <= WorldGenerator::kSurfaceRows)
   {
-    constexpr float kTile = TileGrid::kTileSize;
-    sf::VertexArray slopes(sf::PrimitiveType::Triangles);
-    const auto color = TileColor(Tile::Soil);
     for (int x = first.x; x <= last.x; ++x)
     {
       const auto surface = SurfaceAt(x);
       if (std::min(surface.left_y, surface.right_y) >= surface.base_y) continue;
-      const float left = x * kTile;
-      const float right = left + kTile;
-      slopes.append({{left, surface.left_y}, color});
-      slopes.append({{right, surface.right_y}, color});
-      slopes.append({{right, surface.base_y}, color});
-      slopes.append({{left, surface.left_y}, color});
-      slopes.append({{right, surface.base_y}, color});
-      slopes.append({{left, surface.base_y}, color});
+      const float left = x * kTilePixels;
+      const float right = left + kTilePixels;
+      if (gate_column_ == x)
+      {
+        constexpr float kRubbleAtlasX = 4.f * kTilePixels;
+        AppendTerrainQuad(terrain, left, right, surface.left_y, surface.right_y,
+                          surface.base_y, kRubbleAtlasX);
+      }
+      else
+        AppendTerrainQuad(terrain, left, right, surface.left_y, surface.right_y,
+                          surface.base_y, TerrainAtlasX(Tile::Soil));
     }
-    target.draw(slopes);
-  }
-
-  const int spring_column = start_.ground_cell.x - 4;
-  if (gate_column_ && spring_column >= first.x && spring_column <= last.x)
-  {
-    const float size = TileGrid::kTileSize;
-    sf::RectangleShape water({size, size / 4.f});
-    water.setPosition({spring_column * size, SurfaceAt(spring_column).left_y - size / 4.f});
-    water.setFillColor(sf::Color(73, 163, 218));
-    target.draw(water);
-  }
-
-  if (gate_column_ && *gate_column_ >= first.x && *gate_column_ <= last.x)
-  {
-    const float size = TileGrid::kTileSize;
-    block.setPosition({*gate_column_ * size, SurfaceAt(*gate_column_).left_y});
-    block.setFillColor(sf::Color(132, 136, 145));
-    target.draw(block);
   }
 
   const auto first_chunk = ChunkFor(first);
@@ -358,24 +355,26 @@ void WorldMap::Draw(sf::RenderTarget& target) const
           if (tile == Tile::Empty) continue;
 
           const auto position = TileGrid::TileToWorld(cell);
-          const auto color = TileColor(tile);
-          if (position.y == surface.base_y && surface.left_y != surface.right_y &&
-              std::max(surface.left_y, surface.right_y) > surface.base_y)
-          {
-            const float size = TileGrid::kTileSize;
-            const sf::Vertex triangle[]{
-                {{position.x, surface.left_y}, color},
-                {{position.x + size, surface.right_y}, color},
-                {{position.x + (surface.left_y < surface.right_y ? 0.f : size),
-                  position.y + size}, color}};
-            target.draw(triangle, 3, sf::PrimitiveType::Triangles);
-            continue;
-          }
-          block.setFillColor(color);
-          block.setPosition(position);
-          target.draw(block);
+          const float bottom = position.y + kTilePixels;
+          const bool cut_surface = position.y == surface.base_y &&
+              std::max(surface.left_y, surface.right_y) > surface.base_y;
+          AppendTerrainQuad(terrain, position.x, position.x + kTilePixels,
+                            cut_surface ? surface.left_y : position.y,
+                            cut_surface ? surface.right_y : position.y,
+                            bottom, TerrainAtlasX(tile));
         }
       }
     }
+  target.draw(terrain, sf::RenderStates(&terrain_atlas));
+
+  const int spring_column = start_.ground_cell.x - 4;
+  if (gate_column_ && spring_column >= first.x && spring_column <= last.x)
+  {
+    const float size = TileGrid::kTileSize;
+    sf::RectangleShape water({size, size / 4.f});
+    water.setPosition({spring_column * size, SurfaceAt(spring_column).left_y - size / 4.f});
+    water.setFillColor(sf::Color(73, 163, 218));
+    target.draw(water);
+  }
 }
 }  // namespace game

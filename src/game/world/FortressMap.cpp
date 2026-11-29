@@ -101,7 +101,7 @@ const std::vector<FortressMap>& FortressMap::Examples()
       map.reference_hull_blocks_ = map.HullBlocks();
       maps.push_back(std::move(map));
     }
-    if (maps.size() != 8) source.Fail("expected eight example builds");
+    if (maps.empty()) source.Fail("no example builds");
     return maps;
   }();
   return examples;
@@ -636,29 +636,54 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
     return;
   }
 
-  sf::Sprite tile(art.hull);
-  for (int y = 0; y < Size().y; ++y)
-    for (int x = 0; x < Size().x; ++x)
+  sf::Sprite tile(art.hull, {{0, 0}, {TileGrid::kTileSize, TileGrid::kTileSize}});
+  for (int row = 0; row < Size().y; ++row)
+    for (int column = 0; column < Size().x; ++column)
     {
-      if (grid_.Get({x, y}) == Tile::Hull)
-        tile.setTextureRect(y == Size().y - 2 ? sf::IntRect({33, 33}, {32, 32})
-                            : y == 0 ? sf::IntRect({66, 33}, {32, 32})
-                                  : y % 4 == 0 ? sf::IntRect({957, 0}, {32, 32})
-                                               : sf::IntRect({990, 0}, {32, 32}));
-      else if (InRoom({x, y}))
-        tile.setTextureRect({{0, 0}, {32, 32}});
-      else
-        continue;
-      tile.setPosition(TileGrid::TileToWorld({x, y}));
+      const sf::Vector2i cell{column, row};
+      if (HasBlock(cell) || !InRoom(cell)) continue;
+      tile.setPosition(TileGrid::TileToWorld(cell));
       target.draw(tile, states);
     }
 
-  tile.setTextureRect({{990, 0}, {32, 32}});
-  for (auto block : extension_blocks_)
+  constexpr int kTileSize = TileGrid::kTileSize;
+  constexpr sf::Vector2i kHullArt{990, 0};
+  constexpr sf::Vector2i kBraceArt{33, 33};
+  constexpr sf::Vector2i kPlateArt{66, 33};
+  constexpr sf::Vector2i kPatchArt{33, 66};
+  constexpr int kPanelInset = 4;
+  constexpr int kPanelSize = kTileSize - 2 * kPanelInset;
+  constexpr int kPanelSpacing = 5;
+  sf::Sprite panel(art.hull);
+  const auto DrawHullTile = [&](sf::Vector2i cell)
   {
-    tile.setPosition(TileGrid::TileToWorld(block));
+    // Mirrored neighbors sample the same edge of the atlas tile at their seam.
+    const bool mirror_x = cell.x % 2 != 0;
+    const bool mirror_y = cell.y % 2 != 0;
+    tile.setTextureRect({
+        kHullArt + sf::Vector2i(mirror_x ? kTileSize : 0, mirror_y ? kTileSize : 0),
+        {mirror_x ? -kTileSize : kTileSize, mirror_y ? -kTileSize : kTileSize}});
+    const auto position = TileGrid::TileToWorld(cell);
+    tile.setPosition(position);
     target.draw(tile, states);
-  }
+
+    const bool reinforced_base = cell.y == Size().y - 2 &&
+        grid_.Get(cell) == Tile::Hull &&
+        HasBlock(cell - sf::Vector2i(1, 0)) && HasBlock(cell + sf::Vector2i(1, 0));
+    const int pattern = (cell.x + 2 * cell.y) % kPanelSpacing;
+    if (!reinforced_base && pattern != 0 && std::abs(pattern) != 2) return;
+
+    const auto detail = reinforced_base ? kBraceArt : pattern == 0 ? kPlateArt : kPatchArt;
+    const sf::Vector2i inset{kPanelInset, kPanelInset};
+    panel.setTextureRect({detail + inset, {kPanelSize, kPanelSize}});
+    panel.setPosition(position + sf::Vector2f(inset));
+    target.draw(panel, states);
+  };
+
+  for (int row = 0; row < Size().y; ++row)
+    for (int column = 0; column < Size().x; ++column)
+      if (grid_.Get({column, row}) == Tile::Hull) DrawHullTile({column, row});
+  for (const auto cell : extension_blocks_) DrawHullTile(cell);
 
   sf::Sprite sprite(art.modules);
   for (const auto& module : modules_)
@@ -668,6 +693,7 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
     const auto position = TileGrid::TileToWorld(module.cell);
     const auto animated = art.animations.find(module.spec->id);
     const auto* animation = animated == art.animations.end() ? nullptr : &animated->second;
+    if (!animation && module.spec->sprite.size.x == 0) continue;
     const auto footprint = animation ? animation->footprint
                                      : sf::IntRect({}, module.spec->sprite.size);
     sprite.setTexture(animation ? *animation->sheet : art.modules);
@@ -675,22 +701,12 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
                                     : module.spec->sprite);
     sprite.setOrigin(sf::Vector2f(footprint.position) + sf::Vector2f(footprint.size) / 2.f);
 
-    const int rotation = module.spec->artwork_rotation;
-    const auto oriented_size = rotation % 180 == 0 ? size : sf::Vector2f(size.y, size.x);
-    const sf::Vector2f scale{oriented_size.x / footprint.size.x,
-                             oriented_size.y / footprint.size.y};
-    if (rotation % 180 == 0)
-      sprite.setScale(scale);
-    else
-    {
-      const float fit = std::min(scale.x, scale.y);
-      sprite.setScale({fit, fit});
-    }
+    const float scale = std::min({1.f, size.x / footprint.size.x, size.y / footprint.size.y});
+    sprite.setScale({scale, scale});
 
     auto placed = states;
     placed.transform.translate(position + size / 2.f);
     placed.transform.scale({module.flip ? -1.f : 1.f, 1.f});
-    placed.transform.rotate(sf::degrees(static_cast<float>(rotation)));
     target.draw(sprite, placed);
   }
 }

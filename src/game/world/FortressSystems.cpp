@@ -30,8 +30,9 @@ const std::vector<ModuleSpec>& ModuleCatalog()
       spec.buildable = source.String(source.Object(definition, "construction"), "kind") !=
                        "acquire_only";
       const auto& cost = source.Object(runtime, "cost");
-      const auto& rect = source.Object(runtime, "atlas_rect");
+      const bool has_atlas = !runtime.isMember("atlas_rect") || !runtime["atlas_rect"].isNull();
       spec.name = source.String(runtime, "label");
+      spec.display_name = source.String(definition, "display_name");
       spec.size = {source.Integer(runtime, "width"),
                    source.Integer(runtime, "height")};
       const auto mount = source.String(runtime, "mount");
@@ -42,9 +43,16 @@ const std::vector<ModuleSpec>& ModuleCatalog()
       spec.cost.scrap = source.Integer(cost, "scrap");
       spec.cost.metal = source.Integer(cost, "metal");
       spec.cost.parts = source.Integer(cost, "parts");
-      spec.sprite = {
-          {source.Integer(rect, "x"), source.Integer(rect, "y")},
-          {source.Integer(rect, "width"), source.Integer(rect, "height")}};
+      if (cost.isMember("wood")) spec.cost.wood = source.Integer(cost, "wood");
+      if (cost.isMember("fiber")) spec.cost.fiber = source.Integer(cost, "fiber");
+      if (cost.isMember("glass")) spec.cost.glass = source.Integer(cost, "glass");
+      if (has_atlas)
+      {
+        const auto& rect = source.Object(runtime, "atlas_rect");
+        spec.sprite = {
+            {source.Integer(rect, "x"), source.Integer(rect, "y")},
+            {source.Integer(rect, "width"), source.Integer(rect, "height")}};
+      }
       if (runtime.isMember("operation"))
       {
         const auto& operation = source.Object(runtime, "operation");
@@ -69,7 +77,6 @@ const std::vector<ModuleSpec>& ModuleCatalog()
         spec.operation.cargo_capacity =
             source.Number(operation, "cargo_capacity");
       }
-      spec.artwork_rotation = source.Integer(runtime, "rotation_deg");
       if (mount == "interior")
         spec.mount = Mount::Interior;
       else if (mount == "roof")
@@ -91,10 +98,10 @@ const std::vector<ModuleSpec>& ModuleCatalog()
       else
         spec.mount = Mount::Any;
       if (spec.size.x <= 0 || spec.size.y <= 0 || spec.hp <= 0 ||
-          spec.mass < 0.f || spec.crew < 0 || spec.sprite.position.x < 0 ||
-          spec.sprite.position.y < 0 || spec.sprite.size.x <= 0 ||
-          spec.sprite.size.y <= 0 || spec.cost.scrap < 0 ||
-          spec.cost.metal < 0 || spec.cost.parts < 0 ||
+          spec.mass < 0.f || spec.crew < 0 || (has_atlas && (spec.sprite.position.x < 0 ||
+          spec.sprite.position.y < 0 || spec.sprite.size.x <= 0 || spec.sprite.size.y <= 0)) ||
+          spec.cost.scrap < 0 || spec.cost.metal < 0 || spec.cost.parts < 0 ||
+          spec.cost.wood < 0 || spec.cost.fiber < 0 || spec.cost.glass < 0 ||
           std::any_of(
               result.begin(), result.end(),
               [&](const auto& module) { return module.id == spec.id; }))
@@ -148,6 +155,8 @@ float SupplyStock::* SupplyMember(Supply type)
       return &SupplyStock::medicine;
     case Supply::Money:
       return &SupplyStock::money;
+    case Supply::Fiber: return &SupplyStock::fiber;
+    case Supply::Glass: return &SupplyStock::glass;
     case Supply::Count:
       break;
   }
@@ -183,7 +192,7 @@ float FortressSystems::CargoMass() const
 {
   const float cargo = stock_.fuel + stock_.food + stock_.water + stock_.scrap +
                       stock_.metal + stock_.parts + stock_.shells +
-                      stock_.wood + stock_.medicine;
+                      stock_.wood + stock_.medicine + stock_.fiber + stock_.glass;
   return cargo * kMassPerSupplyUnit;
 }
 
@@ -203,7 +212,10 @@ bool FortressSystems::CanAfford(const ModuleSpec& module) const
 {
   return Stock(Supply::Scrap) >= module.cost.scrap &&
          Stock(Supply::Metal) >= module.cost.metal &&
-         Stock(Supply::Parts) >= module.cost.parts;
+         Stock(Supply::Parts) >= module.cost.parts &&
+         Stock(Supply::Wood) >= module.cost.wood &&
+         Stock(Supply::Fiber) >= module.cost.fiber &&
+         Stock(Supply::Glass) >= module.cost.glass;
 }
 
 void FortressSystems::Pay(const ModuleSpec& module)
@@ -211,6 +223,19 @@ void FortressSystems::Pay(const ModuleSpec& module)
   Stock(Supply::Scrap) -= module.cost.scrap;
   Stock(Supply::Metal) -= module.cost.metal;
   Stock(Supply::Parts) -= module.cost.parts;
+  Stock(Supply::Wood) -= module.cost.wood;
+  Stock(Supply::Fiber) -= module.cost.fiber;
+  Stock(Supply::Glass) -= module.cost.glass;
+}
+
+void FortressSystems::Refund(const ModuleSpec& module)
+{
+  Stock(Supply::Scrap) += module.cost.scrap;
+  Stock(Supply::Metal) += module.cost.metal;
+  Stock(Supply::Parts) += module.cost.parts;
+  Stock(Supply::Wood) += module.cost.wood;
+  Stock(Supply::Fiber) += module.cost.fiber;
+  Stock(Supply::Glass) += module.cost.glass;
 }
 
 void FortressSystems::Advance(float seconds,

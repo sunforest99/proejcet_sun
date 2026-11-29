@@ -79,6 +79,10 @@ class Fortress
   [[nodiscard]] const FortressSystems& Systems() const { return systems_; }
   FortressSystems& Systems() { return systems_; }
   [[nodiscard]] float Mass() const { return dry_mass_ + systems_.CargoMass(); }
+  [[nodiscard]] float SupplyCapacity(Supply type) const
+  {
+    return systems_.Capacity(type, installed_specs_);
+  }
   [[nodiscard]] float Shake() const { return shake_; }
   [[nodiscard]] float BuildSeconds() const { return build_job_.remaining; }
   [[nodiscard]] sf::Transform LocalPose() const;
