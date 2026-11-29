@@ -26,7 +26,9 @@ namespace game
 {
 namespace
 {
-
+constexpr unsigned int kDriveHudTextSize = 17;
+constexpr float kDriveHudBottomMargin = 12.f;
+constexpr int kDriveHudMaxLines = 5;
 
 std::optional<sf::Font> LoadKoreanHudFont()
 {
@@ -129,7 +131,7 @@ PlayScene::PlayScene(framework::Game& game, std::uint32_t seed, sf::Vector2f vie
       terrain_atlas_(game.GetResources().GetTexture("atlas_terrain.png")),
       fortress_(FortressStart(world_, FortressMap::Haejin().Size()), 240.f, GetFuelMode(), FortressMap::Haejin(),
                 Fortress::Drive::Quadruped),
-      drive_hud_(hud_font_, "", 17),
+      drive_hud_(hud_font_, "", kDriveHudTextSize),
       operations_hud_(hud_font_, "", 16)
 {
   world_.EnableFirstGate();
@@ -246,6 +248,7 @@ void PlayScene::OnEvent(const sf::Event& event)
     if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>())
     {
       build_cell_ = BuildCell(click->position);
+      if (!build_cell_) return;
       if (placing_platform_)
       {
         if (click->button == sf::Mouse::Button::Right)
@@ -253,7 +256,7 @@ void PlayScene::OnEvent(const sf::Event& event)
           platform_start_.reset();
           build_message_ = {};
         }
-        if (build_cell_ && click->button == sf::Mouse::Button::Left)
+        if (click->button == sf::Mouse::Button::Left)
         {
           if (!platform_start_)
             platform_start_ = build_cell_;
@@ -265,10 +268,10 @@ void PlayScene::OnEvent(const sf::Event& event)
         }
         return;
       }
-      if (build_cell_ && click->button == sf::Mouse::Button::Left)
+      if (click->button == sf::Mouse::Button::Left)
         build_message_ = editing_hull_ ? fortress_.EditHull(*build_cell_, true)
                                        : fortress_.Build(ModuleCatalog()[selected_module_], *build_cell_);
-      if (build_cell_ && click->button == sf::Mouse::Button::Right)
+      if (click->button == sf::Mouse::Button::Right)
         build_message_ = editing_hull_ ? fortress_.EditHull(*build_cell_, false)
                                        : fortress_.RemoveModule(*build_cell_);
     }
@@ -363,6 +366,11 @@ std::optional<sf::Vector2i> PlayScene::BuildCell(sf::Vector2i pixel) const
   const auto ui = framework::UICamera::MapPixel(game_.Window(), view_size_, pixel, !fractional_zoom_for_tests_);
   if (!ui || MiniMapContains(view_size_, *ui))
     return std::nullopt;
+  const float drive_hud_height =
+      hud_font_.getLineSpacing(kDriveHudTextSize) * kDriveHudMaxLines + kDriveHudBottomMargin;
+  const sf::FloatRect drive_hud_area({0.f, view_size_.y - drive_hud_height},
+                                   {view_size_.x, drive_hud_height});
+  if (drive_hud_area.contains(*ui)) return std::nullopt;
   if (showing_operations_ && OperationsPanelBounds().contains(*ui)) return std::nullopt;
   const auto world = camera_center_ + (*ui - view_size_ / 2.f) / camera_zoom_;
   return TileGrid::WorldToTile(fortress_.LocalPose().getInverse().transformPoint(world));
@@ -578,7 +586,7 @@ void PlayScene::UpdateDriveHud()
   {
     drive_hud_.setString(label);
     const auto bounds = drive_hud_.getLocalBounds();
-    drive_hud_.setPosition({16.f, view_size_.y - 12.f - bounds.position.y - bounds.size.y});
+    drive_hud_.setPosition({16.f, view_size_.y - kDriveHudBottomMargin - bounds.position.y - bounds.size.y});
   }
 }
 
