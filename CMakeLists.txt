@@ -44,6 +44,19 @@ target_link_libraries(project_sun PRIVATE project_sun_framework)
 target_precompile_headers(project_sun PRIVATE src/framework/pch.h)
 
 set(test_assets "${CMAKE_CURRENT_BINARY_DIR}/test-assets")
+include(cmake/ModuleCatalog.cmake)
+project_sun_export_modules("${CMAKE_CURRENT_SOURCE_DIR}/assets/game/module_catalog.json"
+                           "${test_assets}/modules.txt")
+foreach(asset IN ITEMS module_catalog.json example_builds.txt atlas_mod.png atlas_hull.png)
+    configure_file("assets/game/${asset}" "${test_assets}/${asset}" COPYONLY)
+endforeach()
+file(GLOB module_animation_assets CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/module_animation/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/module_animation/index.txt")
+foreach(asset IN LISTS module_animation_assets)
+    get_filename_component(name "${asset}" NAME)
+    configure_file("${asset}" "${test_assets}/module_animation/${name}" COPYONLY)
+endforeach()
 foreach(asset IN ITEMS level.txt player.png checkpoint.wav)
     configure_file("assets/test_scene/${asset}" "${test_assets}/${asset}" COPYONLY)
 endforeach()

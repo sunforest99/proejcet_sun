@@ -22,11 +22,12 @@ class Scene;
 class Game
 {
  public:
-  explicit Game(std::filesystem::path asset_root = {});
+  explicit Game(std::filesystem::path asset_root = {}, sf::Vector2u window_size = {800, 600});
   ~Game();
 
   void Run(std::unique_ptr<Scene> initial_scene);
   void ChangeScene(std::unique_ptr<Scene> next_scene);
+  void Close();
 
   [[nodiscard]] Input& GetInput() { return input_; }
   [[nodiscard]] Resources& GetResources() { return resources_; }

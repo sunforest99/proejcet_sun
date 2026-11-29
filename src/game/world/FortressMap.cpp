@@ -3,11 +3,27 @@
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/Texture.hpp>
 
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <stdexcept>
+#include <array>
+#include <cmath>
 #include <utility>
 
 namespace game
 {
+sf::IntRect ModuleAnimation::FrameAt(float seconds) const
+{
+  const auto frame = static_cast<int>(std::floor(seconds * fps)) % frame_count;
+  return {{(frame % columns) * frame_size.x, (frame / columns) * frame_size.y},
+          frame_size};
+}
+
 FortressMap::FortressMap()
 {
   for (int x = 0; x < kSize.x; ++x)
@@ -23,61 +39,610 @@ FortressMap::FortressMap()
 
 const FortressMap& FortressMap::Haejin()
 {
-  static const FortressMap preset({14, 12}, {
-      {{1, 5}, {3, 2}}, {{4, 5}, {2, 2}}, {{7, 5}, {3, 2}},
-      {{10, 5}, {1, 2}}, {{6, 3}, {1, 4}}, {{1, 2}, {2, 1}},
-      {{3, 2}, {2, 1}}, {{7, 1}, {3, 2}}, {{10, 0}, {2, 1}}
-  });
-  return preset;
+  return Examples().front();
 }
 
-FortressMap::FortressMap(const std::vector<int>& deck_widths,
-                         std::vector<Module> modules)
-    : grid_({deck_widths.front(), 2 + 4 * static_cast<int>(deck_widths.size())}),
-      modules_(std::move(modules))
+const std::vector<FortressMap>& FortressMap::Examples()
 {
-  for (auto& module : modules_) ++module.cell.y;
-  const int height = grid_.Size().y;
-  for (int deck = 0; deck < static_cast<int>(deck_widths.size()); ++deck)
+  static const auto examples = []
   {
-    const int bottom = height - 2 - deck * 4;
-    const int width = deck_widths[deck];
-    for (int x = 0; x < width; ++x)
+    std::ifstream input(std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "example_builds.txt");
+    std::vector<FortressMap> maps;
+    std::string id;
+    std::string name;
+    float mass = 0.f;
+    int residents = 0;
+    int deck_count = 0;
+    int module_count = 0;
+    while (input >> id >> std::quoted(name) >> mass >> residents >> deck_count >> module_count)
     {
-      grid_.Set({x, bottom}, Tile::Hull);
-      grid_.Set({x, bottom - 4}, Tile::Hull);
+      if (deck_count < 1 || deck_count > 12 || module_count < 0 || module_count > 512)
+        throw std::runtime_error("Invalid example build: " + id);
+      std::vector<sf::Vector2i> decks(deck_count);
+      for (auto& deck : decks)
+        if (!(input >> deck.x >> deck.y) || deck.x < 0 || deck.y <= deck.x)
+          throw std::runtime_error("Invalid deck in " + id);
+
+      FortressMap map(decks);
+      map.name_ = id.substr(0, 3) + "  " + name;
+      map.reference_mass_ = mass;
+      map.residents_ = residents;
+      for (int i = 0; i < module_count; ++i)
+      {
+        std::string module_id;
+        sf::Vector2i cell;
+        bool flip = false;
+        if (!(input >> module_id >> cell.x >> cell.y >> flip))
+          throw std::runtime_error("Invalid module in " + id);
+        const auto& spec = ModuleById(module_id);
+              // Reference builds use y-up coordinates with the first deck at y=0.
+        cell = {cell.x + 1, deck_count * 4 - cell.y - spec.size.y + 1};
+        map.Install(spec, cell, flip);
+        if (spec.mount == Mount::Interior && spec.size.y > 3)
+          for (int y = cell.y; y < cell.y + spec.size.y; ++y)
+            for (int x = cell.x; x < cell.x + spec.size.x; ++x)
+              if (y % 4 == 0) map.grid_.Set({x, y}, Tile::Empty);
+      }
+      map.reference_hull_blocks_ = map.HullBlocks();
+      maps.push_back(std::move(map));
     }
-    for (int y = bottom - 3; y < bottom; ++y)
-    {
-      grid_.Set({0, y}, Tile::Hull);
-      grid_.Set({width - 1, y}, Tile::Hull);
-    }
-  }
+    if (!input.eof() || maps.size() != 8) throw std::runtime_error("Expected eight example builds");
+    return maps;
+  }();
+  return examples;
 }
 
-void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states) const
+FortressMap::FortressMap(const std::vector<sf::Vector2i>& decks)
+    : grid_({std::max_element(decks.begin(), decks.end(), [](auto a, auto b)
+                { return a.y < b.y; })->y + 2, static_cast<int>(decks.size()) * 4 + 3}),
+      decks_(decks)
 {
-  sf::RectangleShape module;
-  module.setFillColor(sf::Color(83, 104, 115));
-  for (const auto& part : modules_)
+  for (std::size_t i = 0; i < decks_.size(); ++i)
   {
-    module.setPosition(TileGrid::TileToWorld(part.cell) + sf::Vector2f(2.f, 2.f));
-    module.setSize(TileGrid::TileToWorld(part.size) - sf::Vector2f(4.f, 4.f));
-    target.draw(module, states);
+    const auto deck = decks_[i];
+    const int floor = (static_cast<int>(decks_.size()) - static_cast<int>(i)) * 4;
+    for (int x = deck.x; x <= deck.y + 1; ++x)
+    {
+      grid_.Set({x, floor}, Tile::Hull);
+      grid_.Set({x, floor - 4}, Tile::Hull);
+    }
+    for (int y = floor - 3; y < floor; ++y)
+    {
+      grid_.Set({deck.x, y}, Tile::Hull);
+      grid_.Set({deck.y + 1, y}, Tile::Hull);
+    }
+  }
+  for (int x = decks_.front().x; x <= decks_.front().y + 1; ++x)
+    grid_.Set({x, Size().y - 2}, Tile::Hull);
+}
+
+bool FortressMap::InRoom(sf::Vector2i cell) const
+{
+  if (cell.y < 0 || cell.y >= static_cast<int>(decks_.size()) * 4) return false;
+  const auto deck = decks_[decks_.size() - 1 - cell.y / 4];
+  return cell.x > deck.x && cell.x <= deck.y && cell.y % 4 != 0;
+}
+
+namespace
+{
+const std::array<sf::Vector2i, 4> kNeighbors{{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}};
+}
+
+TileGrid FortressMap::AccessMap(const TileGrid& hull) const
+{
+  TileGrid visited(Size());
+  if (decks_.empty()) return visited;
+  const auto IsWalkable = [&](sf::Vector2i p)
+  {
+    return InRoom(p) && hull.Get(p) != Tile::Hull &&
+           hull.Get({p.x, (p.y / 4 + 1) * 4}) == Tile::Hull;
+  };
+
+  std::vector<sf::Vector2i> pending;
+  const auto Visit = [&](sf::Vector2i cell)
+  {
+    if (!IsWalkable(cell) || visited.Get(cell) != Tile::Empty) return;
+    visited.Set(cell, Tile::Hull);
+    pending.push_back(cell);
+  };
+  Visit({decks_.front().x + 1, (DeckCount() - 1) * 4 + 3});
+
+  struct Passage { sf::Vector2i lower, upper; };
+  std::vector<Passage> passages;
+  for (const auto& module : modules_)
+  {
+    if (module.spec->id != "ladder_stairs" || module.hp <= 0) continue;
+    const auto landing = module.cell - sf::Vector2i(0, 1);
+    if (landing.y <= 0 || landing.y % 4 != 0 || IsBreach(landing)) continue;
+    passages.push_back({module.cell, landing - sf::Vector2i(0, 1)});
   }
 
-  sf::RectangleShape block(
-      sf::Vector2f(TileGrid::kTileSize, TileGrid::kTileSize));
-  block.setFillColor(sf::Color(165, 113, 65));
-  block.setOutlineColor(sf::Color(91, 68, 53));
-  block.setOutlineThickness(-1.f);
+  for (std::size_t i = 0; i < pending.size(); ++i)
+  {
+    const auto cell = pending[i];
+    for (auto offset : kNeighbors) Visit(cell + offset);
+    for (const auto& passage : passages)
+    {
+      if (cell == passage.lower) Visit(passage.upper);
+      if (cell == passage.upper) Visit(passage.lower);
+    }
+  }
+  return visited;
+}
 
+bool FortressMap::DeckReachable(int deck) const
+{
+  if (deck < 0 || deck >= DeckCount()) return false;
+  const auto access = AccessMap(grid_);
+  const int y = (DeckCount() - 1 - deck) * 4 + 3;
+  for (int x = decks_[deck].x + 1; x <= decks_[deck].y; ++x)
+    if (access.Get({x, y}) == Tile::Hull) return true;
+  return false;
+}
+
+int FortressMap::ReachableDecks() const
+{
+  int count = 0;
+  for (int deck = 0; deck < DeckCount(); ++deck) count += DeckReachable(deck);
+  return count;
+}
+
+bool FortressMap::ModuleReachable(std::size_t index) const
+{
+  const auto& module = modules_[index];
+  const auto cell = module.cell;
+  if (!InRoom(cell)) return true;
+  const auto access = AccessMap(grid_);
+  for (int y = cell.y; y < cell.y + module.spec->size.y; ++y)
+    for (int x = cell.x; x < cell.x + module.spec->size.x; ++x)
+      if (access.Get({x, y}) == Tile::Hull) return true;
+  return false;
+}
+
+std::string_view FortressMap::DeckAdditionIssue() const
+{
+  if (decks_.empty() || DeckCount() >= 6) return "Deck limit reached";
+  const auto top = decks_.back();
+  if (top.y - top.x < 5) return "Roof is too narrow";
+  const sf::IntRect extension({top.x + 1, -4}, {top.y - top.x, 4});
+  for (auto block : extension_blocks_)
+    if (extension.contains(block)) return "Clear blocks from the roof first";
+  for (const auto& module : modules_)
+    if (extension.findIntersection({module.cell, module.spec->size}))
+      return "Clear modules from the roof first";
+  for (int x = extension.position.x; x < extension.position.x + extension.size.x; ++x)
+    if (grid_.Get({x, 0}) != Tile::Hull) return "Repair the roof before adding a deck";
+  return {};
+}
+
+void FortressMap::AddDeck()
+{
+  const auto top = decks_.back();
+  auto decks = decks_;
+  decks.push_back({top.x + 1, top.y - 1});
+  FortressMap expanded(decks);
   for (int y = 0; y < Size().y; ++y)
     for (int x = 0; x < Size().x; ++x)
-      if (grid_.Get({x, y}) == Tile::Hull)
+      expanded.grid_.Set({x, y + 4}, grid_.Get({x, y}));
+  grid_ = std::move(expanded.grid_);
+  decks_ = std::move(decks);
+  for (auto& module : modules_) module.cell.y += 4;
+  for (auto& breach : breaches_) breach.y += 4;
+  for (auto& block : extension_blocks_) block.y += 4;
+  extension_blocks_.erase(std::remove_if(extension_blocks_.begin(), extension_blocks_.end(),
+      [&](auto block) { return grid_.Set(block, Tile::Hull); }), extension_blocks_.end());
+}
+
+namespace
+{
+bool SharesFace(sf::IntRect a, sf::IntRect b)
+{
+  const auto ae = a.position + a.size;
+  const auto be = b.position + b.size;
+  return ((ae.x == b.position.x || be.x == a.position.x) &&
+          std::max(a.position.y, b.position.y) < std::min(ae.y, be.y)) ||
+         ((ae.y == b.position.y || be.y == a.position.y) &&
+          std::max(a.position.x, b.position.x) < std::min(ae.x, be.x));
+}
+}  // namespace
+
+bool FortressMap::HasBlock(sf::Vector2i cell) const
+{
+  return grid_.Get(cell) == Tile::Hull ||
+         std::find(extension_blocks_.begin(), extension_blocks_.end(), cell) != extension_blocks_.end();
+}
+
+bool FortressMap::HasCoreContact(sf::IntRect area, std::optional<sf::Vector2i> ignored) const
+{
+  const auto end = area.position + area.size;
+  const auto Touches = [&](sf::Vector2i cell)
+  {
+    return ignored != cell && grid_.Get(cell) == Tile::Hull;
+  };
+  for (int x = area.position.x; x < end.x; ++x)
+    if (Touches({x, area.position.y - 1}) || Touches({x, end.y})) return true;
+  for (int y = area.position.y; y < end.y; ++y)
+    if (Touches({area.position.x - 1, y}) || Touches({end.x, y})) return true;
+  return false;
+}
+
+std::vector<bool> FortressMap::ConnectedConstruction(
+    std::optional<std::size_t> ignored_module, std::optional<sf::Vector2i> ignored_block) const
+{
+  std::vector<sf::IntRect> areas;
+  for (const auto& module : modules_) areas.emplace_back(module.cell, module.spec->size);
+  for (auto block : extension_blocks_) areas.emplace_back(block, sf::Vector2i(1, 1));
+  const auto Ignored = [&](std::size_t i)
+  {
+    return ignored_module == i || (i >= modules_.size() && ignored_block == areas[i].position);
+  };
+
+  std::vector<bool> connected(areas.size());
+  std::vector<std::size_t> queue;
+  for (std::size_t i = 0; i < areas.size(); ++i)
+    if (!Ignored(i) && HasCoreContact(areas[i], ignored_block))
+    {
+      connected[i] = true;
+      queue.push_back(i);
+    }
+
+  for (std::size_t i = 0; i < queue.size(); ++i)
+    for (std::size_t next = 0; next < areas.size(); ++next)
+      if (!connected[next] && !Ignored(next) && SharesFace(areas[queue[i]], areas[next]))
       {
-        block.setPosition(TileGrid::TileToWorld({x, y}));
-        target.draw(block, states);
+        connected[next] = true;
+        queue.push_back(next);
       }
+  return connected;
+}
+
+bool FortressMap::WouldDetach(std::optional<std::size_t> module,
+                              std::optional<sf::Vector2i> block) const
+{
+  const auto before = ConnectedConstruction();
+  const auto after = ConnectedConstruction(module, block);
+  for (std::size_t i = 0; i < before.size(); ++i)
+  {
+    if (module == i || (i >= modules_.size() && block == extension_blocks_[i - modules_.size()]))
+      continue;
+    if (before[i] && !after[i]) return true;
+  }
+  return false;
+}
+
+bool FortressMap::HasAttachment(sf::IntRect area) const
+{
+  if (HasCoreContact(area, {})) return true;
+  const auto attached = ConnectedConstruction();
+  for (std::size_t i = 0; i < modules_.size(); ++i)
+    if (attached[i] && SharesFace(area, {modules_[i].cell, modules_[i].spec->size})) return true;
+  for (std::size_t i = 0; i < extension_blocks_.size(); ++i)
+    if (attached[modules_.size() + i] && SharesFace(area, {extension_blocks_[i], {1, 1}})) return true;
+  return false;
+}
+
+bool FortressMap::HullConnected(const TileGrid& grid) const
+{
+  std::vector<sf::Vector2i> pending;
+  const auto size = grid.Size();
+  for (int x = 0; x < size.x && pending.empty(); ++x)
+    if (grid.Get({x, size.y - 2}) == Tile::Hull) pending.push_back({x, size.y - 2});
+  if (pending.empty()) return false;
+
+  TileGrid visited(size);
+  visited.Set(pending.front(), Tile::Hull);
+  for (std::size_t i = 0; i < pending.size(); ++i)
+    for (auto offset : kNeighbors)
+    {
+      const auto neighbor = pending[i] + offset;
+      if (grid.Get(neighbor) != Tile::Hull || visited.Get(neighbor) == Tile::Hull) continue;
+      visited.Set(neighbor, Tile::Hull);
+      pending.push_back(neighbor);
+    }
+
+  for (int y = 0; y < size.y; ++y)
+    for (int x = 0; x < size.x; ++x)
+      if (grid.Get({x, y}) == Tile::Hull && visited.Get({x, y}) != Tile::Hull) return false;
+  return true;
+}
+
+bool FortressMap::SupportsModule(sf::Vector2i cell) const
+{
+  for (const auto& module : modules_)
+  {
+    const auto end = module.cell + module.spec->size;
+    if (module.spec->mount == Mount::Front || module.spec->mount == Mount::Rear ||
+        module.spec->mount == Mount::OutsideWall)
+    {
+      const int wall = module.cell.x < 0 ? end.x : module.cell.x - 1;
+      if (cell.x == wall && cell.y >= module.cell.y && cell.y < end.y) return true;
+      continue;
+    }
+    if (cell.x < module.cell.x || cell.x >= end.x) continue;
+    if (module.spec->mount == Mount::Underside || module.spec->mount == Mount::UnderFloor)
+    {
+      if (cell.y == module.cell.y - 1) return true;
+    }
+    else if (cell.y == end.y ||
+             (module.spec->id == "ladder_stairs" && cell.y == module.cell.y - 1))
+      return true;
+  }
+  return false;
+}
+
+bool FortressMap::IsBreach(sf::Vector2i cell) const
+{
+  return std::find(breaches_.begin(), breaches_.end(), cell) != breaches_.end();
+}
+
+std::string_view FortressMap::HullEditIssue(sf::Vector2i cell, bool place) const
+{
+  if (decks_.empty())
+    return "Outside the hull";
+  if (place)
+  {
+    if (HasBlock(cell)) return "Hull block already exists";
+    if (ModuleIndexAt(cell)) return "Overlaps a module";
+    if (!HasAttachment({cell, {1, 1}})) return "Needs face contact with the fortress";
+    for (const auto& module : modules_)
+      if (module.spec->id == "ladder_stairs" && cell == module.cell - sf::Vector2i(0, 2))
+        return "Blocks a ladder exit";
+    if (InRoom(cell) && !IsBreach(cell))
+    {
+      const auto current_access = AccessMap(grid_);
+      auto trial = grid_;
+      trial.Set(cell, Tile::Hull);
+      const auto edited_access = AccessMap(trial);
+      for (const auto& module : modules_)
+      {
+        const auto start = module.cell;
+        if (InRoom(start) && current_access.Get(start) == Tile::Hull &&
+            edited_access.Get(start) == Tile::Empty)
+          return "Would block access to an installed module";
+      }
+    }
+    return {};
+  }
+  if (!HasBlock(cell)) return "No hull block";
+  if (WouldDetach({}, cell)) return "Would detach built structures";
+  if (!grid_.Contains(cell)) return {};
+  if (cell.y == Size().y - 2) return "The lower girder is structural";
+  if (SupportsModule(cell)) return "Supports an installed module";
+  auto trial = grid_;
+  trial.Set(cell, Tile::Empty);
+  return HullConnected(trial) ? std::string_view{} : "Would disconnect the hull";
+}
+
+void FortressMap::EditHull(sf::Vector2i cell, bool place)
+{
+  if (grid_.Contains(cell))
+    grid_.Set(cell, place ? Tile::Hull : Tile::Empty);
+  else if (place)
+    extension_blocks_.push_back(cell);
+  else
+    extension_blocks_.erase(std::remove(extension_blocks_.begin(), extension_blocks_.end(), cell),
+                            extension_blocks_.end());
+  if (place) breaches_.erase(std::remove(breaches_.begin(), breaches_.end(), cell), breaches_.end());
+}
+
+std::string_view FortressMap::PlacePlatform(sf::Vector2i first, sf::Vector2i last)
+{
+  if (first.y != last.y) return "Platform ends must be on the same row";
+  if (first.x > last.x) std::swap(first.x, last.x);
+  const sf::IntRect row(first, {last.x - first.x + 1, 1});
+  if (!HasAttachment(row)) return "Platform needs face contact";
+
+  for (int x = first.x; x <= last.x; ++x)
+  {
+    const sf::Vector2i cell{x, first.y};
+    if (HasBlock(cell) || ModuleIndexAt(cell)) return "Platform overlaps existing construction";
+  }
+
+  // Start at the point touching the existing structure, then grow along the row.
+  int contact = first.x;
+  while (contact < last.x && !HasAttachment({{contact, first.y}, {1, 1}})) ++contact;
+  for (int direction : {1, -1})
+    for (int x = direction > 0 ? contact : contact - 1;
+         x >= first.x && x <= last.x; x += direction)
+    {
+      const sf::Vector2i cell{x, first.y};
+      if (const auto issue = HullEditIssue(cell, true); !issue.empty()) return issue;
+      EditHull(cell, true);
+    }
+  return {};
+}
+
+bool FortressMap::DamageHull(sf::Vector2i cell)
+{
+  if (!HasBlock(cell)) return false;
+  EditHull(cell, false);
+  breaches_.push_back(cell);
+  return true;
+}
+
+int FortressMap::RestoreBreaches()
+{
+  const int count = static_cast<int>(breaches_.size());
+  auto damaged = std::move(breaches_);
+  breaches_.clear();
+  for (auto cell : damaged) EditHull(cell, true);
+  return count;
+}
+
+sf::FloatRect FortressMap::VisualBounds() const
+{
+  sf::Vector2i low{};
+  auto high = Size();
+  for (const auto& module : modules_)
+  {
+    low.x = std::min(low.x, module.cell.x);
+    low.y = std::min(low.y, module.cell.y);
+    high.x = std::max(high.x, module.cell.x + module.spec->size.x);
+    high.y = std::max(high.y, module.cell.y + module.spec->size.y);
+  }
+  for (auto block : extension_blocks_)
+  {
+    low.x = std::min(low.x, block.x);
+    low.y = std::min(low.y, block.y);
+    high.x = std::max(high.x, block.x + 1);
+    high.y = std::max(high.y, block.y + 1);
+  }
+  return {TileGrid::TileToWorld(low), TileGrid::TileToWorld(high - low)};
+}
+
+std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2i cell) const
+{
+  const sf::IntRect area(cell, spec.size);
+  for (const auto& module : modules_)
+    if (area.findIntersection({module.cell, module.spec->size})) return "Overlaps a module";
+
+  for (int y = cell.y; y < cell.y + spec.size.y; ++y)
+    for (int x = cell.x; x < cell.x + spec.size.x; ++x)
+      if (HasBlock({x, y})) return "Overlaps hull";
+
+  if (!HasAttachment(area)) return "Needs face contact with the fortress";
+  if (spec.id == "ladder_stairs" && cell.y > 1 &&
+      !InRoom(cell - sf::Vector2i(0, 2))) return "Ladder needs an upper landing";
+  if (InRoom(cell) && AccessMap(grid_).Get(cell) == Tile::Empty) return "Deck is unreachable";
+  return {};
+}
+
+void FortressMap::Install(const ModuleSpec& spec, sf::Vector2i cell, bool flip)
+{
+  modules_.push_back({cell, &spec, spec.hp, flip});
+}
+
+std::optional<std::size_t> FortressMap::ModuleIndexAt(sf::Vector2i cell) const
+{
+  for (std::size_t i = 0; i < modules_.size(); ++i)
+    if (sf::IntRect(modules_[i].cell, modules_[i].spec->size).contains(cell)) return i;
+  return std::nullopt;
+}
+
+bool FortressMap::Remove(sf::Vector2i cell)
+{
+  const auto index = ModuleIndexAt(cell);
+  if (!index || WouldDetach(index, {})) return false;
+  if (modules_[*index].spec->id == "ladder_stairs")
+  {
+    const auto module = modules_[*index];
+    modules_.erase(modules_.begin() + *index);
+    const int upper = DeckCount() - (module.cell.y - 1) / 4;
+    if (upper < DeckCount() && !DeckReachable(upper))
+    {
+      const bool blocks_access = std::any_of(modules_.begin(), modules_.end(), [&](const auto& m)
+      {
+        return InRoom(m.cell) && m.cell.y < module.cell.y - 1;
+      });
+      if (blocks_access)
+      {
+        modules_.insert(modules_.begin() + *index, module);
+        return false;
+      }
+    }
+    return true;
+  }
+  modules_.erase(modules_.begin() + *index);
+  return true;
+}
+
+bool FortressMap::Has(std::string_view id) const
+{
+  return std::any_of(modules_.begin(), modules_.end(), [&](const auto& m)
+  {
+    return m.hp > 0 && m.spec->id == id;
+  });
+}
+
+std::vector<const ModuleSpec*> FortressMap::Specs() const
+{
+  std::vector<const ModuleSpec*> specs;
+  specs.reserve(modules_.size());
+  for (const auto& m : modules_) if (m.hp > 0) specs.push_back(m.spec);
+  return specs;
+}
+
+int FortressMap::HullBlocks() const
+{
+  int count = 0;
+  for (int y = 0; y < Size().y; ++y)
+    for (int x = 0; x < Size().x; ++x)
+      if (grid_.Get({x, y}) == Tile::Hull) ++count;
+  return count + static_cast<int>(extension_blocks_.size());
+}
+
+float FortressMap::DryMass() const
+{
+  float mass = reference_hull_blocks_ > 0
+      ? 48.8f * HullBlocks() / reference_hull_blocks_ : 0.f;
+  for (const auto& module : modules_) mass += module.spec->mass;
+  return mass;
+}
+
+void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const FortressArt& art, bool show_axles) const
+{
+  if (decks_.empty())
+  {
+    sf::RectangleShape block({32.f, 32.f});
+    block.setFillColor(sf::Color(165, 113, 65));
+    for (int y = 0; y < Size().y; ++y)
+      for (int x = 0; x < Size().x; ++x)
+        if (grid_.Get({x, y}) == Tile::Hull)
+        {
+          block.setPosition(TileGrid::TileToWorld({x, y}));
+          target.draw(block, states);
+        }
+    return;
+  }
+
+  sf::Sprite tile(art.hull);
+  for (int y = 0; y < Size().y; ++y)
+    for (int x = 0; x < Size().x; ++x)
+    {
+      if (grid_.Get({x, y}) == Tile::Hull)
+        tile.setTextureRect(y == Size().y - 2 ? sf::IntRect({33, 33}, {32, 32})
+                            : y == 0 ? sf::IntRect({66, 33}, {32, 32})
+                                  : y % 4 == 0 ? sf::IntRect({957, 0}, {32, 32})
+                                               : sf::IntRect({990, 0}, {32, 32}));
+      else if (InRoom({x, y}))
+        tile.setTextureRect({{0, 0}, {32, 32}});
+      else
+        continue;
+      tile.setPosition(TileGrid::TileToWorld({x, y}));
+      target.draw(tile, states);
+    }
+
+  tile.setTextureRect({{990, 0}, {32, 32}});
+  for (auto block : extension_blocks_)
+  {
+    tile.setPosition(TileGrid::TileToWorld(block));
+    target.draw(tile, states);
+  }
+
+  sf::Sprite sprite(art.modules);
+  for (const auto& module : modules_)
+  {
+    if (!show_axles && module.spec->id == "wheel_axle") continue;
+    const auto size = TileGrid::TileToWorld(module.spec->size);
+    const auto position = TileGrid::TileToWorld(module.cell);
+    const auto animated = art.animations.find(module.spec->id);
+    const auto* animation = animated == art.animations.end() ? nullptr : &animated->second;
+    const auto footprint = animation ? animation->footprint
+                                     : sf::IntRect({}, module.spec->sprite.size);
+    sprite.setTexture(animation ? *animation->sheet : art.modules);
+    sprite.setTextureRect(animation ? animation->FrameAt(art.animation_time)
+                                    : module.spec->sprite);
+    sprite.setOrigin(sf::Vector2f(footprint.position) + sf::Vector2f(footprint.size) / 2.f);
+
+    const int rotation = module.spec->artwork_rotation;
+    const auto oriented_size = rotation % 180 == 0 ? size : sf::Vector2f(size.y, size.x);
+    sprite.setScale({oriented_size.x / footprint.size.x, oriented_size.y / footprint.size.y});
+
+    auto placed = states;
+    placed.transform.translate(position + size / 2.f);
+    placed.transform.scale({module.flip ? -1.f : 1.f, 1.f});
+    placed.transform.rotate(sf::degrees(static_cast<float>(rotation)));
+    target.draw(sprite, placed);
+  }
 }
 }  // namespace game

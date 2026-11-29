@@ -32,7 +32,7 @@ class TestScene final : public framework::Scene
   void OnEvent(const sf::Event& event) override;
   void Update(float delta_seconds) override;
   void Draw(sf::RenderTarget& target) const override;
-  static void RunChecks(framework::Game& game);
+  static void RunChecks(framework::Game& game); 
 
  private:
   void Reset();

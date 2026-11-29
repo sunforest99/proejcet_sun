@@ -18,7 +18,7 @@ class WorldMap;
 [[nodiscard]] bool MiniMapContains(sf::Vector2f ui_size, sf::Vector2f point);
 
 void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View& camera,
-                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f fortress);
+                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f fortress, bool integer_scale = false);
 }  // namespace game
 
 #endif

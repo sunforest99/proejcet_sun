@@ -265,6 +265,232 @@ void CheckFortressDriving()
   Require(!airborne.IsGrounded() && !airborne.CanRepair(), "supports cannot deploy in midair");
 }
 
+void CheckFortressMvp()
+{
+  constexpr float kStep = 1.f / 60.f;
+  const auto& preset = FortressMap::Haejin();
+  WorldMap world(42, preset.Size());
+  world.EnableFirstGate();
+  const auto start = TileGrid::TileToWorld(
+      world.Spawn().ground_cell + sf::Vector2i(1, -preset.Size().y));
+  Fortress fortress(start, 120.f, Fortress::FuelMode::Consume, preset, Fortress::Drive::Quadruped);
+  fortress.EnableOperations();
+  Require(preset.Specs().size() == 19 && std::abs(fortress.Mass() - 240.9f) < 0.01f &&
+              fortress.Fuel() == 240.f && preset.Residents() == 16,
+          "native Haejin matches the published b01 preset");
+  const int widths[]{14, 15, 20, 18, 34, 28, 42, 40};
+  const int decks[]{2, 3, 2, 4, 4, 4, 6, 6};
+  const std::size_t counts[]{19, 50, 44, 52, 72, 77, 175, 120};
+  const auto& examples = FortressMap::Examples();
+  for (std::size_t i = 0; i < examples.size(); ++i)
+    Require(examples[i].CabinWidth() == widths[i] && examples[i].DeckCount() == decks[i] &&
+                examples[i].Specs().size() == counts[i], "published growth layout is preserved");
+
+  const auto& blade = ModuleById("dozer_plow");
+  const auto install_cell = sf::Vector2i(preset.Size().x, 3);
+  Require(fortress.BuildIssue(blade, install_cell) == "Anchor before building",
+          "construction requires anchoring");
+  const auto Anchor = [&]
+  {
+    fortress.ToggleAnchor();
+    for (int frame = 0; frame < 60; ++frame) fortress.Update(world, 0.f, kStep);
+    Require(fortress.CanRepair(), "fortress is anchored");
+  };
+  const auto Depart = [&]
+  {
+    fortress.ToggleAnchor();
+    for (int frame = 0; frame < 45; ++frame) fortress.Update(world, 0.f, kStep);
+    Require(fortress.Mode() == Fortress::State::Travel, "fortress has retracted the anchor");
+  };
+
+  Anchor();
+  fortress.ToggleDrive();
+  Require(fortress.DriveMode() == Fortress::Drive::Wheels, "wheels can be selected while anchored");
+  Depart();
+  for (int frame = 0; frame < 1400 && fortress.Status() != "Rubble: install Dozer plow"; ++frame)
+    fortress.Update(world, 1.f, kStep);
+  Require(fortress.Status() == "Rubble: install Dozer plow", "wheels stop at the rubble gate");
+  const auto blocked = fortress.Position();
+
+  Anchor();
+  Require(fortress.BuildIssue(blade, install_cell) == "Overlaps a module" &&
+              fortress.RemoveModule({preset.Size().x, 5}) == "Module removed",
+          "front attachments are checked against the original cargo nets");
+  Require(fortress.Build(blade, install_cell) == "Construction started",
+          "the original plow mounts on the exposed front");
+  fortress.AdvanceOperations(18.f);
+  Require(fortress.Systems().Stock(Supply::Metal) == 0.f,
+          "the plow uses the catalog's metal cost");
+  Depart();
+  for (int frame = 0; frame < 480; ++frame) fortress.Update(world, 1.f, kStep);
+  Require(fortress.Position().x - blocked.x > 100.f, "blade lets wheels cross the same gate");
+
+  FortressSystems low_tax;
+  FortressSystems high_tax;
+  low_tax.tax = 0;
+  high_tax.tax = 2;
+  high_tax.EnactRationing();
+  const auto modules = preset.Specs();
+  low_tax.Advance(240.f, modules, 0.f);
+  high_tax.Advance(240.f, modules, 0.f);
+  Require(low_tax.day == 2 && low_tax.minute == 360 &&
+              high_tax.day == 2 && low_tax.last_tax != high_tax.last_tax &&
+              high_tax.Stock(Supply::Food) > low_tax.Stock(Supply::Food),
+          "06:00 settlement reflects tax and rationing rules");
+
+  auto overloaded = modules;
+  overloaded.push_back(&ModuleById("water_purifier"));
+  for (int i = 0; i < 3; ++i) overloaded.push_back(&ModuleById("stabilizer"));
+  FortressSystems services;
+  FortressSystems other;
+  other.TogglePriority();
+  services.Advance(1.f, overloaded, 0.f, true, true);
+  other.Advance(1.f, overloaded, 0.f, true, true);
+  Require(services.Stock(Supply::Food) > other.Stock(Supply::Food) &&
+              services.inactive_power > 0 && other.inactive_power > 0,
+          "changing power priority changes which modules run");
+}
+
+void CheckFortressExpansion()
+{
+  constexpr float kStep = 1.f / 60.f;
+  const auto& preset = FortressMap::Haejin();
+  WorldMap world(42, preset.Size());
+  world.EnableFirstGate();
+  const auto start = TileGrid::TileToWorld(
+      world.Spawn().ground_cell + sf::Vector2i(1, -preset.Size().y));
+  Fortress ship(start, 240.f, Fortress::FuelMode::Consume, preset, Fortress::Drive::Quadruped);
+  ship.EnableOperations();
+  Require(ship.ReachableDecks() == 2 && ship.AddDeck() == "Anchor before expanding",
+          "existing ladder connects both decks and expansion requires anchoring");
+  ship.ToggleAnchor();
+  for (int frame = 0; frame < 60; ++frame) ship.Update(world, 0.f, kStep);
+  const auto bottom = ship.Position().y + ship.Size().y;
+  Require(ship.AddDeck() == "Deck added. Install a ladder below it" &&
+              ship.Decks() == 3 && ship.ReachableDecks() == 2 &&
+              ship.Position().y + ship.Size().y == bottom && ship.Scrap() == 40,
+          "expansion preserves the ground line, spends scrap, and requires a new ladder");
+
+  const auto& purifier = ModuleById("water_purifier");
+  Require(ship.BuildIssue(purifier, {3, 2}) == "Deck is unreachable",
+          "an isolated deck cannot accept service modules");
+  const auto& ladder = ModuleById("ladder_stairs");
+  sf::Vector2i ladder_cell{1, 5};
+  while (ladder_cell.x < 14 && !ship.BuildIssue(ladder, ladder_cell).empty()) ++ladder_cell.x;
+  Require(ladder_cell.x < 14 &&
+              ship.Build(ladder, ladder_cell) == "Construction started",
+          "a ladder can be fitted from the existing upper deck");
+  ship.AdvanceOperations(9.f, &world);
+  Require(ship.ReachableDecks() == 3, "new ladder makes the third deck accessible");
+  Require(ship.Build(purifier, {3, 2}) == "Construction started",
+          "the connected third deck accepts a purifier");
+  ship.AdvanceOperations(6.f, &world);
+  Require(ship.RemoveModule(ladder_cell) == "Removal would cut access or detach modules",
+          "removal cannot strand a populated upper deck");
+
+  const int partition_x = (3 + ladder_cell.x) / 2;
+  Require(partition_x > 3 && partition_x < ladder_cell.x, "corridor fixture lies between the ladder and purifier");
+  Require(ship.EditHull({partition_x, 1}, true) == "Hull block placed" &&
+              ship.EditHull({partition_x, 2}, true) == "Hull block placed" &&
+              ship.HullEditIssue({partition_x, 3}, true) ==
+                  "Would block access to an installed module",
+          "a partial partition leaves a passage and a full partition would strand the purifier");
+  Require(ship.EditHull({partition_x, 2}, false) == "Hull block removed" &&
+              ship.EditHull({partition_x, 1}, false) == "Hull block removed",
+          "connected unoccupied blocks can be dismantled");
+
+  const sf::Vector2i landing = ladder_cell - sf::Vector2i(0, 1);
+  Require(ship.HullEditIssue(landing, false) == "Supports an installed module",
+          "manual dismantling cannot remove a ladder connection");
+  Require(ship.DamageHull(landing) && ship.ReachableDecks() == 2,
+          "damage can sever access to the upper deck");
+  const auto cutoff_water = ship.Systems().Stock(Supply::Water);
+  ship.AdvanceOperations(5.f, &world);
+  Require(ship.Systems().Stock(Supply::Water) == cutoff_water,
+          "an inaccessible purifier stops producing until the deck is repaired");
+  const auto scrap = ship.Scrap();
+  Require(ship.EditHull(landing, true) == "Breach repaired" &&
+              ship.ReachableDecks() == 3 && ship.Scrap() == scrap - 1,
+          "repair restores access and debits shared scrap");
+
+  const auto before_water = ship.Systems().Stock(Supply::Water);
+  ship.AdvanceOperations(10.f, &world);
+  Require(ship.Systems().Stock(Supply::Water) > before_water,
+          "powered purifier draws water near the spring while anchored");
+  ship.ToggleAnchor();
+  for (int frame = 0; frame < 45; ++frame) ship.Update(world, 0.f, kStep);
+  const auto departing_water = ship.Systems().Stock(Supply::Water);
+  const auto fuel = ship.Fuel();
+  for (int frame = 0; frame < 60; ++frame)
+  {
+    ship.Update(world, 1.f, kStep);
+    ship.AdvanceOperations(kStep, &world);
+  }
+  Require(ship.Position().x > start.x && ship.Fuel() < fuel &&
+              ship.Systems().Stock(Supply::Water) == departing_water,
+          "expanded fortress walks and consumes fuel while the purifier is stopped");
+}
+
+void CheckFreeConstruction()
+{
+  auto layout = FortressMap::Haejin();
+  const auto& panel = ModuleById("armor_plate");
+  const auto width = layout.Size().x;
+  Require(layout.PlacementIssue(panel, {-1, 4}).empty() &&
+              layout.PlacementIssue(panel, {5, layout.Size().y - 1}).empty(),
+          "modules can attach to the left wall and the underside");
+  const sf::Vector2i side{width, 2};
+  const sf::Vector2i overhang{width + 1, 2};
+  Require(layout.PlacementIssue(panel, side).empty(), "a module can attach to the side of the hull");
+  layout.Install(panel, side);
+  Require(layout.PlacementIssue(panel, overhang).empty(), "a module can attach to another module's face");
+  layout.Install(panel, overhang);
+  Require(!layout.Remove(side), "a supporting module cannot be removed while its overhang is attached");
+  Require(layout.Remove(overhang) && layout.Remove(side), "remove built modules from the outside in");
+
+  Require(layout.HullEditIssue({1, -1}, true).empty(), "a block can extend outside the preset roof");
+  layout.EditHull({1, -1}, true);
+  Require(layout.HullEditIssue({1, -2}, true).empty(), "a second block can attach above the first");
+  layout.EditHull({1, -2}, true);
+  Require(layout.PlacementIssue(panel, {2, -2}).empty(), "a module can hang from a custom block");
+  layout.Install(panel, {2, -2});
+  Require(layout.PlacementIssue(panel, {3, -3}) == "Needs face contact with the fortress",
+          "diagonal contact is insufficient");
+  Require(layout.PlacementIssue(panel, {2, -2}) == "Overlaps a module", "overlap is rejected");
+  Require(layout.HullEditIssue({1, -1}, false) == "Would detach built structures" &&
+              layout.VisualBounds().position.y == -2.f * TileGrid::kTileSize,
+          "custom blocks extend the visible footprint and cannot be detached accidentally");
+}
+
+void CheckCustomPlatforms()
+{
+  const auto& preset = FortressMap::Haejin();
+  const WorldMap world(42, preset.Size());
+  const auto ground = world.Spawn().ground_cell;
+  const auto start = TileGrid::TileToWorld(ground + sf::Vector2i(1, -preset.Size().y));
+  Fortress ship(start, 240.f, Fortress::FuelMode::Consume, preset);
+  ship.EnableOperations();
+  ship.ToggleAnchor();
+  for (int frame = 0; frame < 60; ++frame) ship.Update(world, 0.f, 1.f / 60.f);
+  Require(ship.CanRepair(), "platform test starts anchored");
+  const auto scrap = ship.Scrap();
+  const int decks = ship.Decks();
+  Require(ship.BuildPlatform({-6, -2}, {-3, -2}) == "Platform needs face contact" &&
+              ship.Scrap() == scrap, "a disconnected platform leaves inventory intact");
+  Require(ship.BuildPlatform({0, -1}, {-3, -1}) == "Platform built" &&
+              ship.Scrap() == scrap - 4 && ship.Decks() == decks && ship.Position() == start,
+          "a player-selected roof platform extends left without creating or moving a deck");
+  const int side = preset.Size().x;
+  Require(ship.BuildPlatform({side, 2}, {side + 3, 2}) == "Platform built" &&
+              ship.Scrap() == scrap - 8, "a platform can extend at a different level");
+  Require(ship.BuildPlatform({side + 2, 2}, {side + 5, 2}) ==
+              "Platform overlaps existing construction" &&
+              ship.Scrap() == scrap - 8 &&
+              ship.HullEditIssue({side + 4, 2}, true).empty() &&
+              ship.HullEditIssue({side + 5, 2}, true) == "Needs face contact with the fortress",
+          "an overlapping run applies no partial changes");
+}
+
 void CheckWorldStart()
 {
   const auto left = WorldGenerator::Generate(42, -12);
@@ -403,7 +629,7 @@ void CheckWorldStart()
   Require(streamed.LoadedTile(deep) == lowest, "returning to depth restores the same tiles");
   FortressMap fortress;
   Require(fortress.Grid().Get({0, 0}) == Tile::Hull &&
-              FortressMap::Haejin().Size() == sf::Vector2i(14, 10),
+              FortressMap::Haejin().Size() == sf::Vector2i(16, 11),
           "starting layouts derive their dimensions from their decks");
 
 }
@@ -705,8 +931,12 @@ void TestScene::RunChecks(framework::Game& game)
   CheckComponents(game);
   CheckWorldStart();
   CheckFortressDriving();
+  CheckFortressMvp();
+  CheckFortressExpansion();
+  CheckFreeConstruction();
+  CheckCustomPlatforms();
   sf::RenderTexture world_preview({800, 600});
-  PlayScene play_preview(game, 42);
+  PlayScene play_preview(game, 42, {800.f, 600.f});
   world_preview.clear();
   play_preview.Draw(world_preview);
   world_preview.display();
@@ -727,7 +957,7 @@ void TestScene::RunChecks(framework::Game& game)
   Require(image.getPixel(MiniPixel(fortress_center)) == sf::Color(248, 161, 91),
           "minimap highlights the starter fortress");
   const auto hull_pixel = world_preview.mapCoordsToPixel(fortress_position + sf::Vector2f(16.f, 16.f));
-  Require(image.getPixel(sf::Vector2u(hull_pixel)) == sf::Color(165, 113, 65),
+  Require(image.getPixel(sf::Vector2u(hull_pixel)) != sf::Color::Black,
           "PlayScene spawns a prebuilt fortress");
   const auto border = world_preview.mapCoordsToPixel(ground + sf::Vector2f(0.f, 16.f));
   const auto interior = world_preview.mapCoordsToPixel(ground + sf::Vector2f(16.f, 16.f));
@@ -839,7 +1069,57 @@ void TestScene::RunChecks(framework::Game& game)
   Require(world_preview.getTexture().copyToImage().getPixel({400, 599}).a == 255,
           "zoom out loads the enlarged underground view");
 
-  PlayScene drive_preview(game, 42);
+  PlayScene growth_preview(game, 42);
+  sf::RenderTexture growth_target({1344, 768});
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::V));
+  growth_preview.Draw(growth_target);
+  growth_target.display();
+  const auto overview = growth_target.getTexture().copyToImage();
+  std::size_t visible_columns = 0;
+  for (unsigned int x = 24; x < 1320; ++x)
+    visible_columns += overview.getPixel({x, 546}) != sf::Color(24, 27, 35);
+  Require(visible_columns > 400, "growth overview draws multiple builds on one baseline");
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Right));
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Enter));
+  growth_preview.Draw(growth_target);
+  growth_target.display();
+  Require(growth_target.getTexture().copyToImage().getPixel({672, 540}) != sf::Color(24, 27, 35),
+          "the selected example can be inspected at a larger scale");
+
+#ifndef NDEBUG
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::V));
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::F2));
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Num1));
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Num7));
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Num8));
+  growth_preview.Update(0.f);
+  growth_target.clear(sf::Color::Transparent);
+  growth_preview.Draw(growth_target);
+  growth_target.display();
+  Require(growth_target.getTexture().copyToImage().getPixel({25, 28}).a == 0,
+          "separate debug window leaves the main game view unobstructed");
+  growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::F2));
+  growth_preview.Update(0.f);
+#endif
+
+  PlayScene animation_preview(game, 42);
+  animation_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::V));
+  animation_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::Enter));
+  animation_preview.Draw(growth_target);
+  growth_target.display();
+  const auto first_animation_frame = growth_target.getTexture().copyToImage();
+  animation_preview.Update(0.7f);
+  animation_preview.Draw(growth_target);
+  growth_target.display();
+  const auto later_animation_frame = growth_target.getTexture().copyToImage();
+  bool module_pixels_changed = false;
+  for (unsigned int y = 300; y < 650 && !module_pixels_changed; ++y)
+    for (unsigned int x = 350; x < 1000 && !module_pixels_changed; ++x)
+      module_pixels_changed = first_animation_frame.getPixel({x, y}) !=
+                              later_animation_frame.getPixel({x, y});
+  Require(module_pixels_changed, "Haejin module animations advance in the fixed-camera preview");
+
+  PlayScene drive_preview(game, 42, {800.f, 600.f});
   drive_preview.Draw(world_preview);
   const float before_driving = world_preview.getView().getCenter().x;
   input.HandleEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::A));

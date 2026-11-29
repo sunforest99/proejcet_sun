@@ -20,6 +20,7 @@ class Resources
 {
  public:
   explicit Resources(std::filesystem::path root = {});
+  void Clear();
 
   const sf::Texture& GetTexture(const std::filesystem::path& path);
   const sf::Font& GetFont(const std::filesystem::path& path);

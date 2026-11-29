@@ -37,6 +37,13 @@ std::filesystem::path Resources::Resolve(
   return (root_ / path).lexically_normal();
 }
 
+void Resources::Clear()
+{
+  sounds_.clear();
+  fonts_.clear();
+  textures_.clear();
+}
+
 const sf::Texture& Resources::GetTexture(const std::filesystem::path& path)
 {
   return GetOrLoad(textures_, Resolve(path));

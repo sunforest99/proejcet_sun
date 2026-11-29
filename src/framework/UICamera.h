@@ -27,27 +27,28 @@ class UICamera
     Apply(target, sf::Vector2f(target.getSize()));
   }
 
-  static void Apply(sf::RenderTarget& target, sf::Vector2f logical_size)
+  static void Apply(sf::RenderTarget& target, sf::Vector2f logical_size, bool integer_scale = false)
   {
     if (target.getSize().x != 0 && target.getSize().y != 0)
-      target.setView(MakeView(logical_size, target.getSize()));
+      target.setView(MakeView(logical_size, target.getSize(), integer_scale));
   }
 
   [[nodiscard]] static std::optional<sf::Vector2f> MapPixel(
       const sf::RenderTarget& target, sf::Vector2f logical_size,
-      sf::Vector2i pixel)
+      sf::Vector2i pixel, bool integer_scale = false)
   {
-    const auto view = MakeView(logical_size, target.getSize());
+    const auto view = MakeView(logical_size, target.getSize(), integer_scale);
     if (!target.getViewport(view).contains(pixel)) return std::nullopt;
     return target.mapPixelToCoords(pixel, view);
   }
 
  private:
   [[nodiscard]] static sf::View MakeView(sf::Vector2f logical_size,
-                                         sf::Vector2u window)
+                                         sf::Vector2u window, bool integer_scale)
   {
     sf::View view(sf::FloatRect({0.f, 0.f}, logical_size));
-    view.setViewport(FitViewport(logical_size, window));
+    view.setViewport(integer_scale ? FitPixelViewport(logical_size, window)
+                                  : FitViewport(logical_size, window));
     return view;
   }
 };

@@ -12,14 +12,26 @@
 
 namespace framework
 {
-Game::Game(std::filesystem::path asset_root)
-    : window_(sf::VideoMode({800, 600}), "project_sun"),
+Game::Game(std::filesystem::path asset_root, sf::Vector2u window_size)
+    : window_(sf::VideoMode(window_size), "project_sun"),
       resources_(std::move(asset_root))
 {
   window_.setVerticalSyncEnabled(true);
 }
 
-Game::~Game() = default;
+Game::~Game()
+{
+  Close();
+}
+
+void Game::Close()
+{
+  // Scenes can own secondary windows and keep references to cached textures.
+  next_scene_.reset();
+  scene_.reset();
+  resources_.Clear();
+  if (window_.isOpen()) window_.close();
+}
 
 void Game::ChangeScene(std::unique_ptr<Scene> next_scene)
 {
@@ -40,7 +52,7 @@ void Game::Run(std::unique_ptr<Scene> initial_scene)
     {
       if (event->is<sf::Event::Closed>())
       {
-        window_.close();
+        Close();
         spdlog::info("Game window closed");
         return;
       }

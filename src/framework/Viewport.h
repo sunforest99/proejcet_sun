@@ -9,6 +9,8 @@
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <algorithm>
+#include <cmath>
 
 namespace framework
 {
@@ -27,6 +29,15 @@ namespace framework
     return {{(1.f - width) / 2.f, 0.f}, {width, 1.f}};
   }
   return {{0.f, (1.f - height_ratio) / 2.f}, {1.f, height_ratio}};
+}
+[[nodiscard]] inline sf::FloatRect FitPixelViewport(sf::Vector2f logical, sf::Vector2u window)
+{
+  if (logical.x <= 0.f || logical.y <= 0.f || window.x == 0 || window.y == 0)
+    return FitViewport(logical, window);
+  const float scale = std::floor(std::min(window.x / logical.x, window.y / logical.y));
+  if (scale < 1.f) return FitViewport(logical, window);
+  const sf::Vector2f size{logical.x * scale / window.x, logical.y * scale / window.y};
+  return {(sf::Vector2f(1.f, 1.f) - size) / 2.f, size};
 }
 }  // namespace framework
 

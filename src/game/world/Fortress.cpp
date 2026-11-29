@@ -69,14 +69,248 @@ float TerrainOverlap(const WorldMap& world, sf::Vector2f left, sf::Vector2f righ
 }  // namespace
 
 Fortress::Fortress(sf::Vector2f position, float fuel, FuelMode fuel_mode, FortressMap map, Drive drive)
-    : map_(std::move(map)), drive_(drive), fuel_mode_(fuel_mode),
-      fuel_(fuel_mode == FuelMode::Fixed ? 100.f : std::max(0.f, fuel))
+    : map_(std::move(map)), drive_(drive), fuel_mode_(fuel_mode)
 {
   transform_.setPosition(position);
+  systems_.Stock(Supply::Fuel) = fuel_mode == FuelMode::Fixed ? 100.f : std::max(0.f, fuel);
+  systems_.Stock(Supply::Scrap) = 0.f;
+  RefreshModules();
+}
+
+void Fortress::RefreshModules()
+{
+  installed_specs_ = map_.Specs();
+  accessible_modules_.clear();
+  accessible_modules_.reserve(installed_specs_.size());
+  for (std::size_t i = 0; i < installed_specs_.size(); ++i)
+    accessible_modules_.push_back(map_.ModuleReachable(i));
+  dry_mass_ = map_.DryMass();
+  blade_installed_ = map_.Has("dozer_plow");
+  axles_installed_ = map_.Has("wheel_axle");
+  stabilizer_installed_ = map_.Has("stabilizer");
+  engine_force_ = 0.f;
+  for (const auto* spec : installed_specs_)
+    if (spec->id == "diesel_engine") engine_force_ += 400.f;
+}
+
+void Fortress::EnableOperations()
+{
+  operations_ = true;
+  systems_ = FortressSystems{};
+  if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
+  AdvanceOperations(0.f);
+}
+
+void Fortress::AdvanceOperations(float seconds, WorldMap* world)
+{
+  if (!operations_) return;
+  if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
+  if (build_job_.spec && CanRepair())
+  {
+    build_job_.remaining = std::max(0.f, build_job_.remaining - seconds);
+    if (build_job_.remaining == 0.f) FinishBuild();
+  }
+  const bool at_water = world && world->AtWater(Position().x, Position().x + Size().x);
+  systems_.Advance(seconds, installed_specs_, shake_, CanRepair(), at_water, accessible_modules_);
+  bool recycler_running = false;
+  if (world && CanRepair())
+    for (std::size_t i = 0; i < installed_specs_.size(); ++i)
+      recycler_running |= installed_specs_[i]->id == "scrap_recycler" &&
+                          systems_.Activity(i) == ModuleActivity::Running;
+
+  recycler_seconds_ = recycler_running ? recycler_seconds_ + seconds : 0.f;
+  while (world && recycler_seconds_ >= 10.f)
+  {
+    recycler_seconds_ -= 10.f;
+    CollectNearby(*world, true);
+  }
+  if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
+}
+
+bool Fortress::FinishBuild()
+{
+  if (!build_job_.spec) return false;
+  const auto& spec = *build_job_.spec;
+  const bool valid = map_.PlacementIssue(spec, build_job_.cell).empty();
+  if (valid)
+    map_.Install(spec, build_job_.cell);
+  else
+  {
+    systems_.Stock(Supply::Scrap) += spec.cost[0];
+    systems_.Stock(Supply::Metal) += spec.cost[1];
+    systems_.Stock(Supply::Parts) += spec.cost[2];
+  }
+  build_job_ = {};
+  RefreshModules();
+  return valid;
+}
+
+void Fortress::DebugRefill()
+{
+  for (std::size_t i = 0; i < static_cast<std::size_t>(Supply::Count); ++i)
+  {
+    const auto supply = static_cast<Supply>(i);
+    systems_.Stock(supply) = std::max(systems_.Stock(supply), 500.f);
+  }
+  if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
+}
+
+bool Fortress::DebugToggleFixedFuel()
+{
+  fuel_mode_ = fuel_mode_ == FuelMode::Fixed ? FuelMode::Consume : FuelMode::Fixed;
+  if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
+  return fuel_mode_ == FuelMode::Fixed;
+}
+
+bool Fortress::DebugFinishBuild()
+{
+  return FinishBuild();
+}
+
+int Fortress::DebugRepairAll()
+{
+  const int count = map_.RestoreBreaches();
+  if (count != 0) RefreshModules();
+  return count;
+}
+
+void Fortress::ToggleDrive()
+{
+  if (!CanRepair()) return;
+  if (drive_ == Drive::Quadruped && !axles_installed_) return;
+  drive_ = drive_ == Drive::Quadruped ? Drive::Wheels : Drive::Quadruped;
+  tilt_ = pose_lift_ = 0.f;
+  terrain_support_.reset();
+  legs_initialized_ = false;
+  swing_leg_ = -1;
+}
+
+sf::Transform Fortress::LocalPose() const
+{
+  auto pose = RenderPose();
+  pose.translate(Position());
+  return pose;
+}
+
+std::string_view Fortress::BuildIssue(const ModuleSpec& spec, sf::Vector2i cell) const
+{
+  if (!CanRepair()) return "Anchor before building";
+  if (build_job_.spec) return "Construction already in progress";
+  if (const auto issue = map_.PlacementIssue(spec, cell); !issue.empty()) return issue;
+  if (!systems_.CanAfford(spec)) return "Not enough scrap, metal or parts";
+  return {};
+}
+
+std::string_view Fortress::Build(const ModuleSpec& spec, sf::Vector2i cell)
+{
+  if (const auto issue = BuildIssue(spec, cell); !issue.empty()) return issue;
+  systems_.Pay(spec);
+  build_job_ = {&spec, cell, 3.f * spec.size.x * spec.size.y};
+  return "Construction started";
+}
+
+std::string_view Fortress::RemoveModule(sf::Vector2i cell)
+{
+  if (!CanRepair()) return "Anchor before removing";
+  if (build_job_.spec) return "Construction already in progress";
+  if (!map_.ModuleIndexAt(cell)) return "No removable module";
+  if (!map_.Remove(cell)) return "Removal would cut access or detach modules";
+  RefreshModules();
+  return "Module removed";
+}
+
+std::string_view Fortress::AddDeck()
+{
+  if (!CanRepair()) return "Anchor before expanding";
+  if (build_job_.spec) return "Construction already in progress";
+  if (const auto issue = map_.DeckAdditionIssue(); !issue.empty()) return issue;
+  auto& scrap = systems_.Stock(Supply::Scrap);
+  constexpr float kDeckCost = 20.f;
+  if (scrap < kDeckCost) return "Deck needs 20 scrap";
+
+  const float previous_height = Size().y;
+  map_.AddDeck();
+  transform_.setPosition(Position() - sf::Vector2f(0.f, Size().y - previous_height));
+  scrap -= kDeckCost;
+  RefreshModules();
+  return "Deck added. Install a ladder below it";
+}
+
+std::string_view Fortress::PlanPlatform(FortressMap& plan, sf::Vector2i first, sf::Vector2i last) const
+{
+  if (!CanRepair()) return "Press E to anchor before building";
+  if (build_job_.spec) return "Construction already in progress";
+  if (first.y != last.y) return "Platform ends must be on the same row";
+  const int length = std::abs(last.x - first.x) + 1;
+  if (systems_.Stock(Supply::Scrap) < length) return "Platform needs one scrap per tile";
+  return plan.PlacePlatform(first, last);
+}
+
+std::string_view Fortress::PlatformIssue(sf::Vector2i first, sf::Vector2i last) const
+{
+  auto plan = map_;
+  return PlanPlatform(plan, first, last);
+}
+
+std::string_view Fortress::BuildPlatform(sf::Vector2i first, sf::Vector2i last)
+{
+  auto plan = map_;
+  if (const auto issue = PlanPlatform(plan, first, last); !issue.empty()) return issue;
+  map_ = std::move(plan);
+  systems_.Stock(Supply::Scrap) -= std::abs(last.x - first.x) + 1;
+  RefreshModules();
+  return "Platform built";
+}
+
+std::string_view Fortress::HullEditIssue(sf::Vector2i cell, bool place) const
+{
+  if (!CanRepair()) return "Anchor before editing hull";
+  if (build_job_.spec) return "Construction already in progress";
+  if (const auto issue = map_.HullEditIssue(cell, place); !issue.empty()) return issue;
+  if (place && systems_.Stock(Supply::Scrap) < 1.f) return "Hull block needs 1 scrap";
+  return {};
+}
+
+std::string_view Fortress::EditHull(sf::Vector2i cell, bool place)
+{
+  if (const auto issue = HullEditIssue(cell, place); !issue.empty()) return issue;
+  const bool repair = map_.IsBreach(cell);
+  map_.EditHull(cell, place);
+  if (place) systems_.Stock(Supply::Scrap) -= 1.f;
+  RefreshModules();
+  return repair ? "Breach repaired" : place ? "Hull block placed" : "Hull block removed";
+}
+
+bool Fortress::DamageHull(sf::Vector2i cell)
+{
+  if (!map_.DamageHull(cell)) return false;
+  RefreshModules();
+  return true;
+}
+
+std::string Fortress::ModuleStatusAt(sf::Vector2i cell) const
+{
+  const auto index = map_.ModuleIndexAt(cell);
+  if (!index || *index >= installed_specs_.size()) return {};
+  const auto activity = accessible_modules_[*index]
+      ? systems_.Activity(*index) : ModuleActivity::NoAccess;
+  const char* status = "Running";
+  switch (activity)
+  {
+    case ModuleActivity::Running: break;
+    case ModuleActivity::NoPower: status = "No power"; break;
+    case ModuleActivity::NoCrew: status = "No crew"; break;
+    case ModuleActivity::NoFuel: status = "No fuel"; break;
+    case ModuleActivity::NeedsWater: status = "Requires a nearby spring"; break;
+    case ModuleActivity::NeedsAnchor: status = "Requires anchoring"; break;
+    case ModuleActivity::NoAccess: status = "Deck is unreachable"; break;
+  }
+  return installed_specs_[*index]->name + ": " + status;
 }
 
 void Fortress::ToggleAnchor()
 {
+  if (build_job_.spec) return;
   switch (state_)
   {
     case State::Travel:
@@ -103,20 +337,27 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
 {
   const float step = std::clamp(delta_seconds, 0.f, 0.05f);
   if (step == 0.f) return;
-  if (state_ == State::Anchored) return;
+  if (state_ == State::Anchored) { shake_ = 0.f; return; }
 
-  const bool can_drive = fuel_ > 0.f && drive_condition_ > 0.f;
+  auto& fuel = systems_.Stock(Supply::Fuel);
+  const bool can_drive = fuel > 0.f && drive_condition_ > 0.f &&
+                         (!operations_ || engine_force_ > 0.f) &&
+                         (drive_ != Drive::Wheels || axles_installed_);
   // 2.5 tiles/km at 10 real seconds per game hour, with 32 pixels per tile.
   constexpr float kPixelsPerSecondPerKmh = 2.5f * kTile / 10.f;
   const bool walking = drive_ == Drive::Quadruped;
-  const float drive_speed = walking ? 7.9f * kPixelsPerSecondPerKmh : kDriveSpeed;
+  const float roughness = operations_ ? world.RoughnessAt(Position().x + Size().x / 2.f) : 1.f;
+  const float load = operations_ ? std::min(1.f, engine_force_ / std::max(1.f, Mass() * 2.f)) *
+                                    std::sqrt(240.9f / std::max(1.f, Mass())) : 1.f;
+  const float drive_speed = operations_ || walking
+      ? 6.52f * kPixelsPerSecondPerKmh * load / roughness : kDriveSpeed;
   const float target_speed =
       state_ == State::Travel && can_drive
           ? std::clamp(drive, -1.f, 1.f) * drive_speed * drive_condition_
           : 0.f;
   const float change = std::clamp(target_speed - velocity_.x,
                                   -kAcceleration * step, kAcceleration * step);
-  const float available_speed = can_drive ? fuel_ * kPixelsPerFuel / step : 0.f;
+  const float available_speed = can_drive ? fuel * kPixelsPerFuel / step : 0.f;
   velocity_.x =
       std::clamp(velocity_.x + change, -available_speed, available_speed);
 
@@ -142,10 +383,13 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
   // Continuous slopes follow horizontal travel. Four-legged units can also step up a short curb.
   const float allowed_rise = std::abs(dx);
   const float rise = bottom - floor;
-  const bool mounts_curb = walking && dx != 0.f && on_ground &&
+  const bool mounts_curb = (walking || blade_installed_) && dx != 0.f && on_ground &&
                            rise > allowed_rise + kContactTolerance &&
                            rise <= 2.f * kTile + kContactTolerance;
-  blocked_ = dx != 0.f && rise > allowed_rise + kContactTolerance && !mounts_curb;
+  rubble_blocked_ = drive_ == Drive::Wheels && !blade_installed_ &&
+      ((dx > 0.f && world.RubbleBetween(before.x + Size().x, x + Size().x)) ||
+       (dx < 0.f && world.RubbleBetween(x, before.x)));
+  blocked_ = rubble_blocked_ || (dx != 0.f && rise > allowed_rise + kContactTolerance && !mounts_curb);
   if (blocked_)
   {
     const float front = dx > 0.f ? x + Size().x : x;
@@ -154,7 +398,7 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
     x = std::clamp(x, std::min(before.x, before.x + dx),
                    std::max(before.x, before.x + dx));
     floor = Ground(x);
-    if (bottom - floor > allowed_rise + kContactTolerance)
+    if (rubble_blocked_ || bottom - floor > allowed_rise + kContactTolerance)
     {
       x = before.x;
       floor = old_floor;
@@ -174,9 +418,11 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
 
   if (fuel_mode_ == FuelMode::Consume)
   {
-    fuel_ = std::max(0.f, fuel_ - std::abs(x - before.x) / kPixelsPerFuel);
-    if (fuel_ < kFuelEpsilon) fuel_ = 0.f;
+    fuel = std::max(0.f, fuel - std::abs(x - before.x) / kPixelsPerFuel);
+    if (fuel < kFuelEpsilon) fuel = 0.f;
   }
+  shake_ = std::abs(velocity_.x) / (7.9f * kPixelsPerSecondPerKmh) *
+           roughness * (walking ? 45.f : 30.f) * (stabilizer_installed_ ? 0.5f : 1.f);
   if (walking)
     UpdateWalkingPose(world, step);
   else
@@ -196,8 +442,11 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
 
 void Fortress::CollectSupplies(WorldMap& world)
 {
-  if (state_ != State::Anchored) return;
+  if (state_ == State::Anchored) CollectNearby(world, false);
+}
 
+void Fortress::CollectNearby(WorldMap& world, bool scrap_only)
+{
   constexpr int kReach = 8;
   const auto rear = TileGrid::WorldToTile(Position()).x;
   const auto front = TileGrid::WorldToTile(Position() + Size()).x;
@@ -207,12 +456,14 @@ void Fortress::CollectSupplies(WorldMap& world)
     const auto row = static_cast<int>(world.SurfaceAt(column).base_y) / TileGrid::kTileSize;
     const sf::Vector2i cell{column, row};
     const auto tile = world.LoadedTile(cell);
-    if (tile != Tile::Scrap && tile != Tile::Fuel) continue;
+    if (tile != Tile::Scrap && (tile != Tile::Fuel || scrap_only)) continue;
+    const auto supply = tile == Tile::Scrap ? Supply::Scrap : Supply::Fuel;
+    if (supply == Supply::Fuel && fuel_mode_ == FuelMode::Fixed) continue;
+    auto& amount = systems_.Stock(supply);
+    const float capacity = systems_.Capacity(supply, installed_specs_);
+    if (operations_ && amount >= capacity) continue;
     if (!world.MineTile(cell)) continue;
-    if (tile == Tile::Scrap)
-      ++scrap_;
-    else if (fuel_mode_ == FuelMode::Consume)
-      fuel_ += 1.f;
+    amount = operations_ ? std::min(capacity, amount + 1.f) : amount + 1.f;
     return;
   }
 }
@@ -233,7 +484,10 @@ std::string_view Fortress::Status() const
   }
 
   if (drive_condition_ == 0.f) return "Drive broken";
-  if (fuel_ == 0.f) return "Out of fuel";
+  if (operations_ && engine_force_ == 0.f) return "No engine installed";
+  if (drive_ == Drive::Wheels && !axles_installed_) return "No axle installed";
+  if (Fuel() == 0.f) return "Out of fuel";
+  if (rubble_blocked_) return "Rubble: install Dozer plow";
   if (blocked_) return "Terrain blocks the way";
   if (!grounded_) return "Off the ground";
   return velocity_.x == 0.f ? "Ready" : "Driving";
@@ -391,7 +645,7 @@ std::optional<sf::Vector2f> Fortress::TerrainSupportFoot() const
   return terrain_support_->foot;
 }
 
-void Fortress::Draw(sf::RenderTarget& target) const
+void Fortress::Draw(sf::RenderTarget& target, const FortressArt& art) const
 {
   if (terrain_support_)
   {
@@ -406,11 +660,10 @@ void Fortress::Draw(sf::RenderTarget& target) const
   }
 
   const sf::RenderStates states(RenderPose());
-  auto map_states = states;
-  map_states.transform.translate(Position());
+  sf::RenderStates map_states(LocalPose());
   const bool walking = drive_ == Drive::Quadruped;
   if (walking) DrawLegs(target);
-  map_.Draw(target, map_states);
+  map_.Draw(target, map_states, art, drive_ == Drive::Wheels);
   if (anchor_progress_ <= 0.f) return;
 
   const auto size = Size();
