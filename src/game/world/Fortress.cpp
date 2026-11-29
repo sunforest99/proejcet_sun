@@ -80,17 +80,16 @@ Fortress::Fortress(sf::Vector2f position, float fuel, FuelMode fuel_mode, Fortre
 void Fortress::RefreshModules()
 {
   installed_specs_ = map_.Specs();
-  accessible_modules_.clear();
-  accessible_modules_.reserve(installed_specs_.size());
-  for (std::size_t module_index = 0; module_index < installed_specs_.size(); ++module_index)
-    accessible_modules_.push_back(map_.ModuleReachable(module_index));
+  accessible_modules_ = map_.ModuleAccessibility();
+  systems_.InvalidateActivity();
   dry_mass_ = map_.DryMass();
   blade_installed_ = map_.Has("dozer_plow");
   axles_installed_ = map_.Has("wheel_axle");
   stabilizer_installed_ = map_.Has("stabilizer");
   engine_force_ = 0.f;
-  for (const auto* spec : installed_specs_)
-    if (spec->id == "diesel_engine") engine_force_ += 400.f;
+  for (std::size_t module_index = 0; module_index < installed_specs_.size(); ++module_index)
+    if (accessible_modules_[module_index] && installed_specs_[module_index]->id == "diesel_engine")
+      engine_force_ += 400.f;
 }
 
 void Fortress::EnableOperations()
@@ -194,6 +193,7 @@ sf::Transform Fortress::LocalPose() const
 
 std::string_view Fortress::BuildIssue(const ModuleSpec& spec, sf::Vector2i cell) const
 {
+  if (!spec.buildable) return "Module must be acquired";
   if (!CanRepair()) return "Anchor before building";
   if (build_job_.spec) return "Construction already in progress";
   if (const auto issue = map_.PlacementIssue(spec, cell); !issue.empty()) return issue;
@@ -298,6 +298,8 @@ std::string Fortress::ModuleStatusAt(sf::Vector2i cell) const
   switch (activity)
   {
     case ModuleActivity::Running: break;
+    case ModuleActivity::Pending: status = "Awaiting operation tick"; break;
+    case ModuleActivity::NoSunlight: status = "Requires daylight"; break;
     case ModuleActivity::NoPower: status = "No power"; break;
     case ModuleActivity::NoCrew: status = "No crew"; break;
     case ModuleActivity::NoFuel: status = "No fuel"; break;
@@ -484,7 +486,8 @@ std::string_view Fortress::Status() const
   }
 
   if (drive_condition_ == 0.f) return "Drive broken";
-  if (operations_ && engine_force_ == 0.f) return "No engine installed";
+  if (operations_ && engine_force_ == 0.f)
+    return map_.Has("diesel_engine") ? "Engine is unreachable" : "No engine installed";
   if (drive_ == Drive::Wheels && !axles_installed_) return "No axle installed";
   if (Fuel() == 0.f) return "Out of fuel";
   if (rubble_blocked_) return "Rubble: install Dozer plow";

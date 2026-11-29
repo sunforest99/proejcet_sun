@@ -66,6 +66,7 @@ class PlayScene final : public framework::Scene
   bool showing_growth_ = false;
   bool growth_detail_ = false;
   std::size_t growth_index_ = 0;
+  std::optional<sf::Vector2i> pointer_pixel_;
   std::optional<sf::Vector2i> build_cell_;
   std::string_view build_message_;
   bool fractional_zoom_for_tests_ = false;

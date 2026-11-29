@@ -78,7 +78,7 @@ class FortressMap
   [[nodiscard]] float DryMass() const;
   [[nodiscard]] bool DeckReachable(int deck) const;
   [[nodiscard]] int ReachableDecks() const;
-  [[nodiscard]] bool ModuleReachable(std::size_t index) const;
+  [[nodiscard]] std::vector<bool> ModuleAccessibility() const;
   [[nodiscard]] std::string_view DeckAdditionIssue() const;
   void AddDeck();
   [[nodiscard]] std::string_view HullEditIssue(sf::Vector2i cell,
@@ -112,6 +112,7 @@ class FortressMap
   std::vector<sf::Vector2i> decks_;
   std::vector<sf::Vector2i> breaches_;
   std::vector<sf::Vector2i> extension_blocks_;
+  std::string example_id_;
   std::string name_;
   float reference_mass_ = 0.f;
   int residents_ = 0;

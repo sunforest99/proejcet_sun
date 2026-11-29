@@ -3358,6 +3358,17 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0,
+          "requires_daylight": true
+        },
         "label": "solar_panel",
         "width": 3,
         "height": 1,
@@ -5840,7 +5851,7 @@
           "requires_anchor": false,
           "requires_water_source": false,
           "fuel_per_tick": 0,
-          "food_per_tick": 0.025,
+          "food_per_tick": 0.03333333333333333,
           "water_per_tick": 0,
           "fuel_capacity": 0,
           "cargo_capacity": 0
@@ -18244,6 +18255,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 200
+        },
         "label": "cargo_hold",
         "width": 3,
         "height": 3,
@@ -19701,7 +19722,7 @@
           "food_per_tick": 0,
           "water_per_tick": 0,
           "fuel_capacity": 0,
-          "cargo_capacity": 200
+          "cargo_capacity": 60
         },
         "label": "hull_cargo_net",
         "width": 3,

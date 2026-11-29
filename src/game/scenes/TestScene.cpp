@@ -304,6 +304,10 @@ void CheckFortressMvp()
   };
 
   Anchor();
+  const auto& substation = ModuleById("substation_core");
+  Require(!substation.buildable &&
+              fortress.BuildIssue(substation, install_cell) == "Module must be acquired",
+          "acquisition-only modules remain in the catalog but cannot be built");
   fortress.ToggleDrive();
   Require(fortress.DriveMode() == Fortress::Drive::Wheels, "wheels can be selected while anchored");
   Depart();
@@ -349,6 +353,34 @@ void CheckFortressMvp()
   Require(services.Stock(Supply::Food) > other.Stock(Supply::Food) &&
               services.inactive_power > 0 && other.inactive_power > 0,
           "changing power priority changes which modules run");
+
+  FortressSystems solar;
+  const std::vector<const ModuleSpec*> panels{&ModuleById("solar_panel")};
+  solar.minute = 17 * 60 + 54;
+  solar.Advance(1.f, panels, 0.f);
+  Require(solar.power_supply == 3, "solar generates before sunset");
+  solar.Advance(1.f, panels, 0.f);
+  Require(solar.power_supply == 0 && solar.Activity(0) == ModuleActivity::NoSunlight,
+          "solar stops generating at sunset");
+  solar.InvalidateActivity();
+  Require(solar.Activity(0) == ModuleActivity::Pending, "a changed layout invalidates module activities");
+  solar.minute = 6 * 60;
+  solar.Advance(1.f, panels, 0.f);
+  Require(solar.power_supply == 3 && solar.Activity(0) == ModuleActivity::Running,
+          "solar resumes at sunrise");
+
+  FortressSystems farming;
+  const auto& farm = ModuleById("smart_farm");
+  farming.Advance(240.f, {&ModuleById("diesel_generator"), &farm, &farm}, 0.f);
+  Require(std::abs(farming.Stock(Supply::Food) - 40.f) < 0.001f && farming.last_food == 1.f,
+          "two continuously powered farms replace one day of normal rations");
+
+  const auto& cargo_hold = ModuleById("cargo_hold");
+  const auto& cargo_net = ModuleById("hull_cargo_net");
+  const auto capacity = farming.Capacity(Supply::Food, {});
+  Require(farming.Capacity(Supply::Food, {&cargo_hold}) == capacity + 200.f &&
+              farming.Capacity(Supply::Food, {&cargo_net, &cargo_net}) == capacity + 120.f,
+          "cargo hold and external nets add their catalog storage capacities");
 }
 
 void CheckFortressExpansion()
@@ -460,6 +492,26 @@ void CheckFreeConstruction()
   Require(layout.HullEditIssue({1, -1}, false) == "Would detach built structures" &&
               layout.VisualBounds().position.y == -2.f * TileGrid::kTileSize,
           "custom blocks extend the visible footprint and cannot be detached accidentally");
+
+  const auto& farm = ModuleById("smart_farm");
+  Require(layout.PlacementIssue(farm, {5, -farm.size.y}) ==
+              "Interior module must fit inside the hull",
+          "an interior module cannot attach outside a deck");
+  const auto& solar_panel = ModuleById("solar_panel");
+  Require(layout.PlacementIssue(solar_panel, {5, -1}).empty(),
+          "a roof module can attach above the hull");
+
+  const sf::Vector2i covered_breach{5, 0};
+  const sf::Vector2i open_breach{6, 0};
+  Require(layout.DamageHull(covered_breach) && layout.DamageHull(open_breach),
+          "roof fixtures can be damaged");
+  layout.Install(panel, covered_breach);
+  Require(layout.RestoreBreaches() == 1 && !layout.IsBreach(open_breach) &&
+              layout.IsBreach(covered_breach),
+          "bulk repair preserves a breach occupied by a module");
+  Require(layout.Remove(covered_breach) && layout.RestoreBreaches() == 1 &&
+              !layout.IsBreach(covered_breach),
+          "the retained breach can be repaired after module removal");
 }
 
 void CheckCustomPlatforms()

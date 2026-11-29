@@ -25,8 +25,10 @@ const std::vector<ModuleSpec>& ModuleCatalog()
         source.Fail("runtime_module_ids must contain strings");
       ModuleSpec spec;
       spec.id = id.asString();
-      const auto& runtime =
-          source.Object(source.Object(modules, spec.id.c_str()), "runtime");
+      const auto& definition = source.Object(modules, spec.id.c_str());
+      const auto& runtime = source.Object(definition, "runtime");
+      spec.buildable = source.String(source.Object(definition, "construction"), "kind") !=
+                       "acquire_only";
       const auto& cost = source.Object(runtime, "cost");
       const auto& rect = source.Object(runtime, "atlas_rect");
       spec.name = source.String(runtime, "label");
@@ -54,6 +56,10 @@ const std::vector<ModuleSpec>& ModuleCatalog()
             source.Boolean(operation, "requires_water_source");
         spec.operation.fuel_per_tick =
             source.Number(operation, "fuel_per_tick");
+        if (spec.operation.fuel_per_tick < 0.f)
+          source.Fail("negative fuel_per_tick: " + spec.id);
+        if (operation.isMember("requires_daylight"))
+          spec.operation.requires_daylight = source.Boolean(operation, "requires_daylight");
         spec.operation.food_per_tick =
             source.Number(operation, "food_per_tick");
         spec.operation.water_per_tick =
@@ -224,7 +230,7 @@ void FortressSystems::Advance(float seconds,
 ModuleActivity FortressSystems::Activity(std::size_t module) const
 {
   return module < activity_.size() ? activity_[module]
-                                   : ModuleActivity::Running;
+                                   : ModuleActivity::Pending;
 }
 
 void FortressSystems::Tick(const std::vector<const ModuleSpec*>& modules,
@@ -234,6 +240,9 @@ void FortressSystems::Tick(const std::vector<const ModuleSpec*>& modules,
   power_supply = power_demand = crew_demand = inactive_power = inactive_crew =
       0;
   int available_crew = kWorkers;
+  constexpr int kSunriseMinute = 6 * 60;
+  constexpr int kSunsetMinute = 18 * 60;
+  const bool daylight = minute >= kSunriseMinute && minute < kSunsetMinute;
   activity_.assign(modules.size(), ModuleActivity::Running);
   for (std::size_t index = 0; index < modules.size(); ++index)
   {
@@ -246,6 +255,11 @@ void FortressSystems::Tick(const std::vector<const ModuleSpec*>& modules,
       continue;
     }
     if (module->power <= 0) continue;
+    if (module->operation.requires_daylight && !daylight)
+    {
+      activity_[index] = ModuleActivity::NoSunlight;
+      continue;
+    }
     if (available_crew < module->crew)
     {
       activity_[index] = ModuleActivity::NoCrew;

@@ -114,12 +114,17 @@ void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View
     }
   target.draw(terrain);
 
-  sf::RectangleShape visible(camera.getSize() * scale);
-  visible.setPosition(ToMiniMap(camera.getCenter() - camera.getSize() / 2.f));
-  visible.setFillColor(sf::Color::Transparent);
-  visible.setOutlineColor(sf::Color(214, 233, 247));
-  visible.setOutlineThickness(-1.f);
-  target.draw(visible);
+  const sf::FloatRect camera_box(ToMiniMap(camera.getCenter() - camera.getSize() / 2.f),
+                                camera.getSize() * scale);
+  if (const auto clipped = panel.findIntersection(camera_box))
+  {
+    sf::RectangleShape visible(clipped->size);
+    visible.setPosition(clipped->position);
+    visible.setFillColor(sf::Color::Transparent);
+    visible.setOutlineColor(sf::Color(214, 233, 247));
+    visible.setOutlineThickness(-1.f);
+    target.draw(visible);
+  }
 
   DrawMarker(target, panel, ToMiniMap(fortress), sf::Color(248, 161, 91));
 

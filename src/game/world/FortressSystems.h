@@ -26,7 +26,7 @@ struct SupplyStock
 };
 
 enum class Mount { Interior, Roof, Underside, InsideWall, OutsideWall, Front, Rear, UnderFloor, Any };
-enum class ModuleActivity { Running, NoPower, NoCrew, NoFuel, NeedsWater, NeedsAnchor, NoAccess };
+enum class ModuleActivity { Pending, Running, NoSunlight, NoPower, NoCrew, NoFuel, NeedsWater, NeedsAnchor, NoAccess };
 
 struct ConstructionCost
 {
@@ -38,6 +38,7 @@ struct ConstructionCost
 struct ModuleOperation
 {
   bool essential_service = false;
+  bool requires_daylight = false;
   bool requires_anchor = false;
   bool requires_water_source = false;
   float fuel_per_tick = 0.f;
@@ -61,6 +62,7 @@ struct ModuleSpec
   sf::IntRect sprite;
   int artwork_rotation = 0;
   ModuleOperation operation;
+  bool buildable = true;
 };
 
 const std::vector<ModuleSpec>& ModuleCatalog();
@@ -85,6 +87,7 @@ class FortressSystems
   void TogglePriority() { food_first = !food_first; }
   void EnactRationing() { rationing = true; }
 
+  void InvalidateActivity() { activity_.clear(); }
   [[nodiscard]] ModuleActivity Activity(std::size_t module) const;
 
   int day = 1;

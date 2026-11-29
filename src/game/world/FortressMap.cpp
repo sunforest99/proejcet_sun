@@ -37,7 +37,13 @@ FortressMap::FortressMap()
 
 const FortressMap& FortressMap::Haejin()
 {
-  return Examples().front();
+  const auto& examples = Examples();
+  const auto start = std::find_if(examples.begin(), examples.end(), [](const FortressMap& example)
+  {
+    return example.example_id_ == "b01_start";
+  });
+  if (start == examples.end()) throw std::runtime_error("Missing example build: b01_start");
+  return *start;
 }
 
 const std::vector<FortressMap>& FortressMap::Examples()
@@ -72,6 +78,7 @@ const std::vector<FortressMap>& FortressMap::Examples()
       }
 
       FortressMap map(decks);
+      map.example_id_ = id;
       map.name_ = id.substr(0, 3) + "  " + source.String(build, "name");
       map.reference_mass_ = source.Number(build, "reference_mass_t");
       map.residents_ = source.Integer(build, "residents");
@@ -195,16 +202,22 @@ int FortressMap::ReachableDecks() const
   return count;
 }
 
-bool FortressMap::ModuleReachable(std::size_t index) const
+std::vector<bool> FortressMap::ModuleAccessibility() const
 {
-  const auto& module = modules_[index];
-  const auto cell = module.cell;
-  if (!InRoom(cell)) return true;
   const auto access = AccessMap(grid_);
-  for (int y = cell.y; y < cell.y + module.spec->size.y; ++y)
-    for (int x = cell.x; x < cell.x + module.spec->size.x; ++x)
-      if (access.Get({x, y}) == Tile::Hull) return true;
-  return false;
+  std::vector<bool> accessibility;
+  accessibility.reserve(modules_.size());
+  for (const auto& module : modules_)
+  {
+    if (module.hp <= 0) continue;
+    const auto cell = module.cell;
+    bool reachable = !InRoom(cell);
+    for (int y = cell.y; !reachable && y < cell.y + module.spec->size.y; ++y)
+      for (int x = cell.x; !reachable && x < cell.x + module.spec->size.x; ++x)
+        reachable = access.Get({x, y}) == Tile::Hull;
+    accessibility.push_back(reachable);
+  }
+  return accessibility;
 }
 
 std::string_view FortressMap::DeckAdditionIssue() const
@@ -470,11 +483,20 @@ bool FortressMap::DamageHull(sf::Vector2i cell)
 
 int FortressMap::RestoreBreaches()
 {
-  const int count = static_cast<int>(breaches_.size());
   auto damaged = std::move(breaches_);
   breaches_.clear();
-  for (auto cell : damaged) EditHull(cell, true);
-  return count;
+  int repaired = 0;
+  for (auto cell : damaged)
+  {
+    if (ModuleIndexAt(cell))
+      breaches_.push_back(cell);
+    else
+    {
+      EditHull(cell, true);
+      ++repaired;
+    }
+  }
+  return repaired;
 }
 
 sf::FloatRect FortressMap::VisualBounds() const
@@ -506,7 +528,18 @@ std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2
 
   for (int y = cell.y; y < cell.y + spec.size.y; ++y)
     for (int x = cell.x; x < cell.x + spec.size.x; ++x)
-      if (HasBlock({x, y})) return "Overlaps hull";
+    {
+      const sf::Vector2i occupied_cell{x, y};
+      if (HasBlock(occupied_cell)) return "Overlaps hull";
+      const bool in_room = InRoom(occupied_cell);
+      const bool open_between_decks =
+          InRoom(occupied_cell - sf::Vector2i(0, 1)) &&
+          InRoom(occupied_cell + sf::Vector2i(0, 1));
+      if (spec.mount == Mount::Interior && !in_room && !open_between_decks)
+        return "Interior module must fit inside the hull";
+      if (spec.mount == Mount::Roof && (in_room || open_between_decks))
+        return "Roof module must be outside the hull";
+    }
 
   if (!HasAttachment(area)) return "Needs face contact with the fortress";
   if (spec.id == "ladder_stairs" && cell.y > 1 &&
@@ -644,7 +677,15 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
 
     const int rotation = module.spec->artwork_rotation;
     const auto oriented_size = rotation % 180 == 0 ? size : sf::Vector2f(size.y, size.x);
-    sprite.setScale({oriented_size.x / footprint.size.x, oriented_size.y / footprint.size.y});
+    const sf::Vector2f scale{oriented_size.x / footprint.size.x,
+                             oriented_size.y / footprint.size.y};
+    if (rotation % 180 == 0)
+      sprite.setScale(scale);
+    else
+    {
+      const float fit = std::min(scale.x, scale.y);
+      sprite.setScale({fit, fit});
+    }
 
     auto placed = states;
     placed.transform.translate(position + size / 2.f);

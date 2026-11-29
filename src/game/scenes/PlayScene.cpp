@@ -179,6 +179,11 @@ void PlayScene::OnEvent(const sf::Event& event)
       growth_index_ = (growth_index_ + count - 1) % count;
     return;
   }
+  if (event.is<sf::Event::MouseLeft>()) pointer_pixel_.reset();
+  if (const auto* move = event.getIf<sf::Event::MouseMoved>()) pointer_pixel_ = move->position;
+  if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>()) pointer_pixel_ = click->position;
+  if (const auto* wheel = event.getIf<sf::Event::MouseWheelScrolled>()) pointer_pixel_ = wheel->position;
+
   if (key && HandleDebugKey(key->scancode)) return;
   if (debug_window_)
     if (const auto* move = event.getIf<sf::Event::MouseMoved>())
@@ -211,7 +216,16 @@ void PlayScene::OnEvent(const sf::Event& event)
           build_message_ = {};
         }
         break;
-      case Key::Tab: selected_module_ = (selected_module_ + 1) % ModuleCatalog().size(); break;
+      case Key::Tab:
+      {
+        const auto& catalog = ModuleCatalog();
+        const auto current = selected_module_;
+        do
+        {
+          selected_module_ = (selected_module_ + 1) % catalog.size();
+        } while (selected_module_ != current && !catalog[selected_module_].buildable);
+        break;
+      }
       case Key::G: fortress_.ToggleDrive(); break;
       case Key::T: fortress_.Systems().CycleTax(); break;
       case Key::P: fortress_.Systems().TogglePriority(); break;
@@ -222,11 +236,7 @@ void PlayScene::OnEvent(const sf::Event& event)
 
   if (building_)
   {
-    if (const auto* move = event.getIf<sf::Event::MouseMoved>())
-    {
-      build_cell_ = BuildCell(move->position);
-      build_message_ = {};
-    }
+    if (event.is<sf::Event::MouseMoved>()) build_message_ = {};
     if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>())
     {
       build_cell_ = BuildCell(click->position);
@@ -260,7 +270,6 @@ void PlayScene::OnEvent(const sf::Event& event)
   const auto* wheel = event.getIf<sf::Event::MouseWheelScrolled>();
   if (wheel && wheel->wheel == sf::Mouse::Wheel::Vertical)
   {
-    // At minimum zoom the visible area still fits inside the minimap.
     if (fractional_zoom_for_tests_)
       camera_zoom_ = std::clamp(camera_zoom_ * std::pow(1.2f, wheel->delta), 0.625f, 2.5f);
     else if (wheel->delta != 0.f)
@@ -365,8 +374,6 @@ void PlayScene::Update(float delta_seconds)
   fortress_.Update(world_, drive, delta_seconds);
   if (!debug_frozen_) fortress_.AdvanceOperations(delta_seconds, &world_);
   if (input.Pressed("collect_supplies")) fortress_.CollectSupplies(world_);
-  UpdateDriveHud();
-  UpdateDebugWindow();
   if (fortress_.Mode() != previous_mode)
     spdlog::info("Fortress: {}", fortress_.Status());
 
@@ -398,6 +405,10 @@ void PlayScene::Update(float delta_seconds)
   {
     FollowFortress();
   }
+
+  build_cell_ = building_ && pointer_pixel_ ? BuildCell(*pointer_pixel_) : std::nullopt;
+  UpdateDriveHud();
+  UpdateDebugWindow();
 }
 
 void PlayScene::FollowFortress()
@@ -521,6 +532,12 @@ void PlayScene::UpdateDriveHud()
     const auto name = editing_hull_ ? (korean_hud_ ? u8"\uc120\uccb4" : "Hull") : spec.name;
     text = spdlog::fmt_lib::format(u8"{} | H \u00b7 N \u00b7 Tab{}{}", name,
                                   message.empty() ? "" : " | ", message);
+  }
+  else
+  {
+    text = spdlog::fmt_lib::format(
+        korean_hud_ ? u8"연료 {:.1f}  |  고철 {}  |  {}" : "Fuel {:.1f}  |  Scrap {}  |  {}",
+        fortress_.Fuel(), fortress_.Scrap(), fortress_.Status());
   }
   const auto label = FromUtf8(text);
   if (drive_hud_.getString() != label) drive_hud_.setString(label);
