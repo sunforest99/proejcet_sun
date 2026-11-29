@@ -6,12 +6,11 @@
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Angle.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <optional>
-#include <vector>
+#include <utility>
 
 #include "WorldMap.h"
-#include "framework/Collision.h"
 
 namespace game
 {
@@ -23,122 +22,57 @@ constexpr float kGravity = 540.f;
 constexpr float kPixelsPerFuel = 64.f;
 constexpr float kAnchorSeconds = 0.6f;
 constexpr float kFuelEpsilon = 0.0001f;
-constexpr float kMinStepHeight = TileGrid::kTileSize;
-constexpr float kMaxStep = Fortress::kMaxStepTiles * TileGrid::kTileSize;
+constexpr float kTile = TileGrid::kTileSize;
+constexpr float kContactTolerance = 0.01f;
 
-sf::FloatRect SweptArea(sf::FloatRect bounds, sf::Vector2f movement)
+// A linear surface can only reach its highest point at an end of a segment.
+float HighestGround(const WorldMap& world, float left, float right)
 {
-  const sf::Vector2f start{std::min(0.f, movement.x),
-                           std::min(0.f, movement.y)};
-  const sf::Vector2f end{std::max(0.f, movement.x),
-                         std::max(0.f, movement.y) + 1.f};
-  return {bounds.position + start, bounds.size + end - start};
+  const int first = TileGrid::WorldToTile({left, 0.f}).x;
+  const int last = static_cast<int>(std::ceil(right / kTile)) - 1;
+  float ground = world.GroundAt((left + right) / 2.f);
+  for (int column = first; column <= last; ++column)
+  {
+    const auto surface = world.SurfaceAt(column);
+    const float origin = column * kTile;
+    ground = std::min({ground, surface.Height(std::max(0.f, left - origin)),
+                       surface.Height(std::min(kTile, right - origin))});
+  }
+  return ground;
 }
 
-framework::MoveResult Sweep(framework::Transform& transform,
-                            const framework::Collider& hull,
-                            const std::vector<sf::FloatRect>& solids,
-                            sf::Vector2f distance)
+constexpr std::array<float, 4> kHipPositions{0.14f, 0.39f, 0.61f, 0.86f};
+constexpr float kWalkingLift = 32.f;
+constexpr float kFootHalfWidth = 9.f;
+
+float FootHeight(const WorldMap& world, float x)
 {
-  framework::Physics probe;
-  probe.velocity_ = distance;
-  return framework::MoveAndSlide(transform, probe, hull, solids, 1.f);
+  return HighestGround(world, x - kFootHalfWidth, x + kFootHalfWidth);
 }
 
-std::optional<sf::Vector2f> ClimbStep(sf::Vector2f from, float horizontal,
-                                      const framework::Collider& hull,
-                                      const std::vector<sf::FloatRect>& solids)
+// A line and a terrain segment reach their largest overlap at an endpoint.
+float TerrainOverlap(const WorldMap& world, sf::Vector2f left, sf::Vector2f right)
 {
-  for (int tiles = 1; tiles <= Fortress::kMaxStepTiles; ++tiles)
+  const int first = TileGrid::WorldToTile(left).x;
+  const int last = static_cast<int>(std::ceil(right.x / kTile)) - 1;
+  const float slope = (right.y - left.y) / (right.x - left.x);
+  float overlap = left.y - world.GroundAt(left.x);
+  for (int column = first; column <= last; ++column)
   {
-    const float rise = tiles * TileGrid::kTileSize;
-    framework::Transform candidate;
-    candidate.setPosition(from);
-    const auto upward = Sweep(candidate, hull, solids, {0.f, -rise});
-    if (upward.hit_ceiling && candidate.getPosition().y > from.y - rise)
-      continue;
-
-    const auto side = Sweep(candidate, hull, solids, {horizontal, 0.f});
-    if (side.hit_wall && std::abs(candidate.getPosition().x - from.x) <
-                             std::abs(horizontal) - 0.01f)
-      continue;
-
-    const auto down = Sweep(candidate, hull, solids, {0.f, rise});
-    if (down.grounded && candidate.getPosition().y < from.y)
-      return candidate.getPosition();
+    const float origin = column * kTile;
+    const auto surface = world.SurfaceAt(column);
+    for (float x : {std::max(left.x, origin), std::min(right.x, origin + kTile)})
+      overlap = std::max(overlap, left.y + (x - left.x) * slope - surface.Height(x - origin));
   }
-  return std::nullopt;
-}
-
-constexpr float kTerrainProbeDepth = 4.f * TileGrid::kTileSize;
-
-struct DownhillPose
-{
-  float angle;
-  float pivot;
-};
-
-std::optional<DownhillPose> PreviewDownhill(sf::FloatRect body,
-                                            const WorldMap& world)
-{
-  constexpr float kContactTolerance = 0.1f;
-  const float left = body.position.x;
-  const float right = left + body.size.x;
-  const float feet = body.position.y + body.size.y;
-  const auto tiles = world.SolidsIn(
-      {{left, feet - kContactTolerance},
-       {body.size.x, kTerrainProbeDepth + 2.f * kContactTolerance}});
-
-  float support_left = right;
-  float support_right = left;
-  for (const auto& tile : tiles)
-  {
-    if (std::abs(tile.position.y - feet) > kContactTolerance) continue;
-
-    const float start = std::max(left, tile.position.x);
-    const float end = std::min(right, tile.position.x + tile.size.x);
-    if (end <= start) continue;
-    support_left = std::min(support_left, start);
-    support_right = std::max(support_right, end);
-  }
-  if (support_right <= support_left) return std::nullopt;
-
-  const bool slopes_right = right - support_right >= support_left - left;
-  const float edge = slopes_right ? right : left;
-  const float support = slopes_right ? support_right : support_left;
-  const float overhang = std::abs(edge - support);
-  if (overhang <= 1.f) return std::nullopt;
-
-  const float probe_x = edge + (slopes_right ? -1.f : 1.f);
-  for (const auto& tile : tiles)
-  {
-    if (probe_x < tile.position.x || probe_x >= tile.position.x + tile.size.x ||
-        tile.position.y < feet - kContactTolerance)
-      continue;
-
-    const float drop = tile.position.y - feet;
-    if (drop < kMinStepHeight - kContactTolerance) return std::nullopt;
-
-    // A short overhang is a poor measure of the chassis pitch.
-    const float contact_angle =
-        sf::radians(std::asin(std::min(1.f, drop / overhang))).asDegrees();
-    const float chassis_angle =
-        sf::radians(std::atan2(drop, body.size.x * 0.75f)).asDegrees();
-    const float amount = std::min(1.f, overhang / (1.5f * TileGrid::kTileSize));
-    const float angle = std::min({22.f, contact_angle, chassis_angle}) * amount;
-    return DownhillPose{slopes_right ? angle : -angle,
-                        (support - left) / body.size.x};
-  }
-  return std::nullopt;
+  return overlap;
 }
 }  // namespace
 
-Fortress::Fortress(sf::Vector2f position, float fuel, FuelMode fuel_mode)
-    : fuel_mode_(fuel_mode),
+Fortress::Fortress(sf::Vector2f position, float fuel, FuelMode fuel_mode, FortressMap map, Drive drive)
+    : map_(std::move(map)), drive_(drive), fuel_mode_(fuel_mode),
       fuel_(fuel_mode == FuelMode::Fixed ? 100.f : std::max(0.f, fuel))
 {
   transform_.setPosition(position);
-  physics_.acceleration_.y = kGravity;
 }
 
 void Fortress::ToggleAnchor()
@@ -169,107 +103,86 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
 {
   const float step = std::clamp(delta_seconds, 0.f, 0.05f);
   if (step == 0.f) return;
-  terrain_support_.reset();
-  if (state_ == State::Anchored)
-  {
-    UpdateTilt({}, 0.f, step);
-    return;
-  }
+  if (state_ == State::Anchored) return;
 
   const bool can_drive = fuel_ > 0.f && drive_condition_ > 0.f;
+  // 2.5 tiles/km at 10 real seconds per game hour, with 32 pixels per tile.
+  constexpr float kPixelsPerSecondPerKmh = 2.5f * kTile / 10.f;
+  const bool walking = drive_ == Drive::Quadruped;
+  const float drive_speed = walking ? 7.9f * kPixelsPerSecondPerKmh : kDriveSpeed;
   const float target_speed =
       state_ == State::Travel && can_drive
-          ? std::clamp(drive, -1.f, 1.f) * kDriveSpeed * drive_condition_
+          ? std::clamp(drive, -1.f, 1.f) * drive_speed * drive_condition_
           : 0.f;
-  const float change = std::clamp(target_speed - physics_.velocity_.x,
+  const float change = std::clamp(target_speed - velocity_.x,
                                   -kAcceleration * step, kAcceleration * step);
   const float available_speed = can_drive ? fuel_ * kPixelsPerFuel / step : 0.f;
-  physics_.velocity_.x = std::clamp(physics_.velocity_.x + change,
-                                    -available_speed, available_speed);
+  velocity_.x =
+      std::clamp(velocity_.x + change, -available_speed, available_speed);
 
   const auto before = Position();
-  const auto movement =
-      (physics_.velocity_ + physics_.acceleration_ * step) * step;
-  const bool follows_terrain = state_ == State::Travel && movement.x != 0.f;
-  auto area = SweptArea(hull_.GetWorldBounds(transform_), movement);
-  if (follows_terrain)
+  const float bottom = before.y + Size().y;
+  const auto Ground = [&](float x)
   {
-    area.position.y -= kMaxStep;
-    area.size.y += 2.f * kMaxStep;
+    if (walking)
+    {
+      float ground = HighestGround(world, x, x + Size().x) + kTile;
+      for (float hip : kHipPositions)
+        ground = std::min(ground, FootHeight(world, x + Size().x * hip));
+      return ground;
+    }
+    return HighestGround(world, x, x + Size().x);
+  };
+  const float old_floor = Ground(before.x);
+  const bool on_ground = std::abs(bottom - old_floor) <= kContactTolerance;
+  const float dx = velocity_.x * step;
+  float x = before.x + dx;
+  float floor = Ground(x);
+
+  // Continuous slopes follow horizontal travel. Four-legged units can also step up a short curb.
+  const float allowed_rise = std::abs(dx);
+  const float rise = bottom - floor;
+  const bool mounts_curb = walking && dx != 0.f && on_ground &&
+                           rise > allowed_rise + kContactTolerance &&
+                           rise <= 2.f * kTile + kContactTolerance;
+  blocked_ = dx != 0.f && rise > allowed_rise + kContactTolerance && !mounts_curb;
+  if (blocked_)
+  {
+    const float front = dx > 0.f ? x + Size().x : x;
+    x = dx > 0.f ? std::floor(front / kTile) * kTile - Size().x
+                 : std::ceil(front / kTile) * kTile;
+    x = std::clamp(x, std::min(before.x, before.x + dx),
+                   std::max(before.x, before.x + dx));
+    floor = Ground(x);
+    if (bottom - floor > allowed_rise + kContactTolerance)
+    {
+      x = before.x;
+      floor = old_floor;
+    }
+    velocity_.x = 0.f;
   }
 
-  const auto solids = world.SolidsIn(area);
-  const bool was_grounded = grounded_;
-  const auto motion =
-      framework::MoveAndSlide(transform_, physics_, hull_, solids, step);
-  grounded_ = motion.grounded;
-  blocked_ = motion.hit_wall;
-  if (follows_terrain && blocked_ && (was_grounded || grounded_))
-  {
-    if (const auto climbed = ClimbStep(before, movement.x, hull_, solids))
-    {
-      transform_.setPosition(*climbed);
-      physics_.velocity_ = {movement.x / step, 0.f};
-      grounded_ = true;
-      blocked_ = false;
-    }
-  }
-  if (follows_terrain && was_grounded && !grounded_ && Position().x != before.x)
-  {
-    auto candidate = transform_;
-    const auto down = Sweep(candidate, hull_, solids, {0.f, kMaxStep});
-    if (down.grounded)
-    {
-      transform_ = candidate;
-      physics_.velocity_.y = 0.f;
-      grounded_ = true;
-    }
-  }
-  const auto travelled_vector = Position() - before;
+  velocity_.y += kGravity * step;
+  const bool follows_surface =
+      on_ground &&
+      std::abs(floor - old_floor) <= std::abs(dx) + kContactTolerance;
+  const float next_bottom =
+      follows_surface || mounts_curb ? floor : std::min(floor, bottom + velocity_.y * step);
+  grounded_ = next_bottom == floor;
+  if (grounded_) velocity_.y = 0.f;
+  transform_.setPosition({x, next_bottom - Size().y});
+
   if (fuel_mode_ == FuelMode::Consume)
   {
-    fuel_ =
-        std::max(0.f, fuel_ - std::abs(travelled_vector.x) / kPixelsPerFuel);
+    fuel_ = std::max(0.f, fuel_ - std::abs(x - before.x) / kPixelsPerFuel);
     if (fuel_ < kFuelEpsilon) fuel_ = 0.f;
   }
-  const auto preview =
-      grounded_ && state_ == State::Travel
-          ? PreviewDownhill(hull_.GetWorldBounds(transform_), world)
-          : std::nullopt;
-  const bool landed_after_step = follows_terrain && grounded_ && !preview &&
-                                 travelled_vector.y >= kMinStepHeight - 0.1f;
-  if (preview)
-  {
-    tilt_pivot_ = preview->pivot;
-    // A step up moves the collision box instantly. Keep the trailing end on
-    // the old level during that same frame by applying the contact pose now.
-    if (travelled_vector.y <= -kMinStepHeight + 0.1f) tilt_ = preview->angle;
-  }
-  if (landed_after_step)
-  {
-    // Keep the front on the lower floor and let the raised rear settle.
-    tilt_pivot_ = travelled_vector.x > 0.f ? 1.f : 0.f;
-    tilt_ = std::copysign(std::abs(tilt_), travelled_vector.x);
-    tilt_time_ = 0.f;
-  }
+  if (walking)
+    UpdateWalkingPose(world, step);
   else
-  {
-    UpdateTilt(follows_terrain && grounded_ ? travelled_vector : sf::Vector2f{},
-               preview ? preview->angle : 0.f, step);
-  }
+    UpdateTerrainPose(world, step);
 
-  if (preview)
-  {
-    const auto size = TileGrid::TileToWorld(FortressMap::kSize);
-    const auto joint = RenderPose().transformPoint(
-        Position() + sf::Vector2f(preview->angle > 0.f ? size.x : 0.f, size.y));
-    const auto ground = world.SolidsIn({joint, {0.f, kTerrainProbeDepth}});
-    if (!ground.empty() && ground.front().position.y - joint.y > 1.f)
-      terrain_support_ =
-          TerrainSupport{joint, {joint.x, ground.front().position.y}};
-  }
-
-  if (state_ == State::Anchoring && grounded_ && physics_.velocity_.x == 0.f)
+  if (state_ == State::Anchoring && grounded_ && velocity_.x == 0.f)
   {
     anchor_progress_ = std::min(1.f, anchor_progress_ + step / kAnchorSeconds);
     if (anchor_progress_ == 1.f) state_ = State::Anchored;
@@ -281,12 +194,35 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
   }
 }
 
+void Fortress::CollectSupplies(WorldMap& world)
+{
+  if (state_ != State::Anchored) return;
+
+  constexpr int kReach = 8;
+  const auto rear = TileGrid::WorldToTile(Position()).x;
+  const auto front = TileGrid::WorldToTile(Position() + Size()).x;
+  for (int column = rear - kReach; column <= front + kReach; ++column)
+  {
+    if (column >= rear && column <= front) continue;
+    const auto row = static_cast<int>(world.SurfaceAt(column).base_y) / TileGrid::kTileSize;
+    const sf::Vector2i cell{column, row};
+    const auto tile = world.LoadedTile(cell);
+    if (tile != Tile::Scrap && tile != Tile::Fuel) continue;
+    if (!world.MineTile(cell)) continue;
+    if (tile == Tile::Scrap)
+      ++scrap_;
+    else if (fuel_mode_ == FuelMode::Consume)
+      fuel_ += 1.f;
+    return;
+  }
+}
+
 std::string_view Fortress::Status() const
 {
   switch (state_)
   {
     case State::Anchoring:
-      if (physics_.velocity_.x != 0.f) return "Braking to anchor";
+      if (velocity_.x != 0.f) return "Braking to anchor";
       return grounded_ ? "Deploying supports" : "Waiting for ground";
     case State::Anchored:
       return "Anchored";
@@ -300,38 +236,152 @@ std::string_view Fortress::Status() const
   if (fuel_ == 0.f) return "Out of fuel";
   if (blocked_) return "Terrain blocks the way";
   if (!grounded_) return "Off the ground";
-  return physics_.velocity_.x == 0.f ? "Ready" : "Driving";
+  return velocity_.x == 0.f ? "Ready" : "Driving";
 }
 
-void Fortress::UpdateTilt(sf::Vector2f movement, float downhill_angle,
-                          float delta_seconds)
+void Fortress::UpdateWalkingPose(const WorldMap& world, float step)
 {
-  if (downhill_angle != 0.f)
+  const auto position = Position();
+  const auto size = Size();
+  const float bottom = position.y + size.y;
+  const auto HipX = [&](int leg) { return position.x + size.x * kHipPositions[leg]; };
+  const auto GroundFoot = [&](float x) { return sf::Vector2f{x, FootHeight(world, x)}; };
+
+  if (!legs_initialized_ || !grounded_)
   {
-    target_tilt_ = downhill_angle;
-    tilt_time_ = 0.2f;
-  }
-  else if (std::abs(movement.y) > 1.f && movement.x != 0.f)
-  {
-    const float magnitude = std::min(13.f, std::abs(movement.y) * 0.2f);
-    target_tilt_ =
-        (movement.x < 0.f) == (movement.y < 0.f) ? magnitude : -magnitude;
-    if (movement.y < 0.f) tilt_pivot_ = 0.5f;
-    tilt_time_ = 0.2f;
+    for (int i = 0; i < static_cast<int>(legs_.size()); ++i)
+    {
+      legs_[i].foot = GroundFoot(HipX(i));
+      if (!grounded_) legs_[i].foot.y = std::min(legs_[i].foot.y, bottom);
+    }
+    walking_body_y_ = bottom - kWalkingLift;
+    legs_initialized_ = grounded_;
+    swing_leg_ = -1;
   }
 
-  const float target = tilt_time_ > 0.f ? target_tilt_ : 0.f;
-  tilt_time_ = std::max(0.f, tilt_time_ - delta_seconds);
-  const float max_change = 140.f * delta_seconds;
+  if (grounded_ && swing_leg_ < 0)
+  {
+    float farthest = 19.f;
+    for (int i = 0; i < static_cast<int>(legs_.size()); ++i)
+    {
+      const float error = std::abs(HipX(i) - legs_[i].foot.x);
+      if (error <= farthest) continue;
+      farthest = error;
+      swing_leg_ = i;
+    }
+    if (swing_leg_ >= 0)
+    {
+      auto& leg = legs_[swing_leg_];
+      leg.start = leg.foot;
+      leg.goal = GroundFoot(HipX(swing_leg_) + velocity_.x * 0.38f);
+      swing_progress_ = 0.f;
+    }
+  }
+
+  if (swing_leg_ >= 0)
+  {
+    auto& leg = legs_[swing_leg_];
+    swing_progress_ = std::min(1.f, swing_progress_ + step / 0.16f);
+    const float t = swing_progress_;
+    leg.foot = leg.start + (leg.goal - leg.start) * (t * t * (3.f - 2.f * t));
+    leg.foot.y = std::min(leg.foot.y - 22.f * 4.f * t * (1.f - t),
+                          FootHeight(world, leg.foot.x));
+    if (t == 1.f) swing_leg_ = -1;
+  }
+
+  const float rear = (legs_[0].foot.y + legs_[1].foot.y) / 2.f;
+  const float front = (legs_[2].foot.y + legs_[3].foot.y) / 2.f;
+  const float target_pitch = grounded_
+      ? std::clamp(sf::radians(std::atan2(front - rear, size.x * 0.47f)).asDegrees(),
+                   -18.f, 18.f)
+      : 0.f;
+  tilt_ += std::clamp(target_pitch - tilt_, -80.f * step, 80.f * step);
+  const float target_body_y = bottom - kWalkingLift;
+  walking_body_y_ += std::clamp(target_body_y - walking_body_y_, -100.f * step, 100.f * step);
+  pose_lift_ = bottom - walking_body_y_;
+  const auto pose = RenderPose();
+  const auto left = pose.transformPoint({position.x, bottom - kTile});
+  const auto right = pose.transformPoint({position.x + size.x, bottom - kTile});
+  pose_lift_ += std::max(0.f, TerrainOverlap(world, left, right) + 4.f);
+}
+
+void Fortress::DrawLegs(sf::RenderTarget& target) const
+{
+  if (!legs_initialized_ && grounded_) return;
+  const auto position = Position();
+  const auto size = Size();
+  const auto pose = RenderPose();
+  const auto DrawSegment = [&](sf::Vector2f from, sf::Vector2f to, float width, sf::Color color)
+  {
+    const auto delta = to - from;
+    sf::RectangleShape segment({delta.length(), width});
+    segment.setOrigin({0.f, width / 2.f});
+    segment.setPosition(from);
+    segment.setRotation(sf::radians(std::atan2(delta.y, delta.x)));
+    segment.setFillColor(color);
+    target.draw(segment);
+  };
+
+  for (std::size_t i = 0; i < legs_.size(); ++i)
+  {
+    const auto hip = pose.transformPoint(
+        position + sf::Vector2f(size.x * kHipPositions[i], size.y - kTile - 4.f));
+    const auto foot = legs_initialized_ || legs_[i].foot != sf::Vector2f{}
+        ? legs_[i].foot
+        : position + sf::Vector2f(size.x * kHipPositions[i], size.y);
+    const auto ankle = foot - sf::Vector2f(0.f, 7.f);
+    const auto reach = ankle - hip;
+    const float length = reach.length();
+    constexpr float kLinkLength = 74.f;
+    const float bend = std::sqrt(std::max(0.f, kLinkLength * kLinkLength -
+                                               length * length / 4.f));
+    const auto perpendicular = length > 0.01f
+        ? sf::Vector2f(reach.y, -reach.x) / length : sf::Vector2f(1.f, 0.f);
+    const auto knee = (hip + ankle) / 2.f + perpendicular * (i < 2 ? -bend : bend);
+    DrawSegment(hip, knee, 16.f, sf::Color(85, 105, 117));
+    DrawSegment(knee, ankle, 10.f, sf::Color(120, 143, 154));
+    DrawSegment({foot.x - kFootHalfWidth, foot.y - 3.f},
+                {foot.x + kFootHalfWidth, foot.y - 3.f}, 6.f, sf::Color(85, 105, 117));
+  }
+}
+
+void Fortress::UpdateTerrainPose(const WorldMap& world, float step)
+{
+  const auto position = Position();
+  const float left_y = world.GroundAt(position.x + kContactTolerance);
+  const float right_y =
+      world.GroundAt(position.x + Size().x - kContactTolerance);
+  const float target =
+      grounded_ && state_ == State::Travel
+          ? std::clamp(sf::radians(std::atan2(right_y - left_y, Size().x))
+                           .asDegrees(),
+                       -22.f, 22.f)
+          : 0.f;
+  const float max_change = 140.f * step;
   tilt_ += std::clamp(target - tilt_, -max_change, max_change);
+  terrain_support_.reset();
+  pose_lift_ = 0.f;
+  if (!grounded_ || tilt_ == 0.f) return;
+
+  const float bottom = position.y + Size().y;
+  const auto pose = RenderPose();
+  const auto left = pose.transformPoint({position.x, bottom});
+  const auto right = pose.transformPoint({position.x + Size().x, bottom});
+  pose_lift_ = std::max(0.f, TerrainOverlap(world, left, right));
+
+  auto joint = tilt_ > 0.f ? right : left;
+  joint.y -= pose_lift_;
+  const float floor = world.GroundAt(joint.x);
+  if (state_ == State::Travel && floor - joint.y > 1.f)
+    terrain_support_ = TerrainSupport{joint, {joint.x, floor}};
 }
 
 sf::Transform Fortress::RenderPose() const
 {
-  const auto size = TileGrid::TileToWorld(FortressMap::kSize);
   sf::Transform pose;
+  pose.translate({0.f, -pose_lift_});
   pose.rotate(sf::degrees(tilt_),
-              Position() + sf::Vector2f(size.x * tilt_pivot_, size.y));
+              Position() + sf::Vector2f(Size().x / 2.f, Size().y));
   return pose;
 }
 
@@ -358,10 +408,12 @@ void Fortress::Draw(sf::RenderTarget& target) const
   const sf::RenderStates states(RenderPose());
   auto map_states = states;
   map_states.transform.translate(Position());
+  const bool walking = drive_ == Drive::Quadruped;
+  if (walking) DrawLegs(target);
   map_.Draw(target, map_states);
   if (anchor_progress_ <= 0.f) return;
 
-  const auto size = TileGrid::TileToWorld(FortressMap::kSize);
+  const auto size = Size();
   const float height = 26.f * anchor_progress_;
   sf::RectangleShape support({9.f, height});
   support.setFillColor(sf::Color(217, 194, 123));

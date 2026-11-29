@@ -3,12 +3,12 @@
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
 
 #include <algorithm>
 #include <optional>
 #include <stdexcept>
 
-#include "FortressMap.h"
 #include "WorldGenerator.h"
 
 namespace game
@@ -40,15 +40,15 @@ bool HasLevelGround(const TileGrid& grid, int x, int ground, int clearance)
   return true;
 }
 
-std::optional<WorldMap::Start> CheckStart(const TileGrid& grid, int x)
+std::optional<WorldMap::Start> CheckStart(const TileGrid& grid, int x, sf::Vector2i fortress_size)
 {
   int ground = 0;
   while (ground < grid.Size().y && grid.Get({x, ground}) == Tile::Empty)
     ++ground;
 
   if (!HasLevelGround(grid, x, ground, kPlayerHeight)) return std::nullopt;
-  for (int offset = 1; offset <= FortressMap::kSize.x; ++offset)
-    if (!HasLevelGround(grid, x + offset, ground, FortressMap::kSize.y))
+  for (int offset = 1; offset <= fortress_size.x; ++offset)
+    if (!HasLevelGround(grid, x + offset, ground, fortress_size.y))
       return std::nullopt;
 
   // This starter path stays to the left of the fortress and requires no jumping or mining.
@@ -67,10 +67,10 @@ std::optional<WorldMap::Start> CheckStart(const TileGrid& grid, int x)
   return start;
 }
 
-void PrepareStart(TileGrid& grid, int x)
+void PrepareStart(TileGrid& grid, int x, sf::Vector2i fortress_size)
 {
   constexpr int kGround = 13;
-  for (int column = x - kResourceRange; column <= x + FortressMap::kSize.x; ++column)
+  for (int column = x - kResourceRange; column <= x + fortress_size.x; ++column)
     for (int y = 0; y < grid.Size().y; ++y)
     {
       if (y <= kGround + 2)
@@ -101,21 +101,21 @@ sf::Color TileColor(Tile tile)
 }
 }  // namespace
 
-WorldMap::WorldMap(std::uint32_t seed)
-    : seed_(seed), grid_(WorldGenerator::Generate(seed, 0))
+WorldMap::WorldMap(std::uint32_t seed, sf::Vector2i fortress_size)
+    : seed_(seed), fortress_size_(fortress_size), grid_(WorldGenerator::Generate(seed, 0))
 {
   const int center = grid_.Size().x / 2;
-  auto start = CheckStart(grid_, center);
+  auto start = CheckStart(grid_, center, fortress_size_);
   for (int offset = 1; !start && offset <= kSearchRadius; ++offset)
   {
-    start = CheckStart(grid_, center - offset);
-    if (!start) start = CheckStart(grid_, center + offset);
+    start = CheckStart(grid_, center - offset, fortress_size_);
+    if (!start) start = CheckStart(grid_, center + offset, fortress_size_);
   }
 
   if (!start)
   {
-    PrepareStart(grid_, center);
-    start = CheckStart(grid_, center);
+    PrepareStart(grid_, center, fortress_size_);
+    start = CheckStart(grid_, center, fortress_size_);
     if (!start) throw std::logic_error("Prepared starting area failed validation");
     start->prepared = true;
   }
@@ -162,26 +162,89 @@ std::optional<Tile> WorldMap::LoadedTile(sf::Vector2i cell) const
   const auto* grid = FindChunk({chunk.x, chunk.y});
   const sf::Vector2i local{cell.x - chunk.x * kChunkSize.x, cell.y - chunk.y * kChunkSize.y};
   if (!grid || !grid->Contains(local)) return std::nullopt;
-  return grid->Get(local);
+  return ApplyMining(cell, grid->Get(local));
 }
 
-std::vector<sf::FloatRect> WorldMap::SolidsIn(sf::FloatRect bounds) const
+Tile WorldMap::ApplyMining(sf::Vector2i cell, Tile tile) const
 {
-  const auto first = TileGrid::WorldToTile(bounds.position);
-  const auto last = TileGrid::WorldToTile(bounds.position + bounds.size);
-  constexpr sf::Vector2f kTileSize(TileGrid::kTileSize, TileGrid::kTileSize);
-  std::vector<sf::FloatRect> solids;
+  if (tile != Tile::Empty && mined_cells_.count({cell.x, cell.y}))
+    return Tile::Empty;
+  return tile;
+}
 
-  for (int y = std::max(0, first.y); y <= std::min(last.y, WorldGenerator::kWorldRows - 1); ++y)
-    for (int x = first.x; x <= last.x; ++x)
+std::optional<Tile> WorldMap::MineTile(sf::Vector2i cell)
+{
+  const auto tile = LoadedTile(cell);
+  if (!tile || *tile == Tile::Empty || *tile == Tile::Hull) return std::nullopt;
+  mined_cells_.emplace(cell.x, cell.y);
+  return tile;
+}
+
+int WorldMap::SurfaceRow(int column) const
+{
+  if (start_.prepared && column >= start_.ground_cell.x - kResourceRange &&
+      column <= start_.ground_cell.x + fortress_size_.x)
+    return start_.ground_cell.y;
+  return WorldGenerator::SurfaceRow(seed_, column);
+}
+
+WorldMap::Surface WorldMap::SurfaceAt(int column) const
+{
+  constexpr float kTile = TileGrid::kTileSize;
+  const int low_row = SurfaceRow(column);
+  int remaining_row = low_row;
+  while (mined_cells_.count({column, remaining_row})) ++remaining_row;
+  const float base = remaining_row * kTile;
+  if (remaining_row != low_row) return {base, base, base};
+
+  if (!mined_cells_.empty())
+  {
+    const auto IsShallowCut = [&](int neighbor)
     {
-      const sf::Vector2i cell{x, y};
-      const auto loaded = LoadedTile(cell);
-      const auto tile = loaded ? *loaded : WorldGenerator::TileAt(seed_, cell);
-      if (tile != Tile::Empty)
-        solids.emplace_back(TileGrid::TileToWorld(cell), kTileSize);
+      return SurfaceRow(neighbor) == low_row &&
+             mined_cells_.count({neighbor, low_row}) &&
+             !mined_cells_.count({neighbor, low_row + 1});
+    };
+    const bool cut_left = IsShallowCut(column - 1);
+    const bool cut_right = IsShallowCut(column + 1);
+    if (cut_left != cut_right)
+      return {base + (cut_left ? kTile : 0.f), base + (cut_right ? kTile : 0.f), base};
+  }
+
+  const int protected_left = start_.ground_cell.x - (start_.prepared ? kResourceRange : 0);
+  const int protected_right = start_.ground_cell.x + fortress_size_.x;
+  for (const int side : {-1, 1})
+  {
+    for (int distance = 1; distance <= kMaxRampTiles; ++distance)
+    {
+      const int high_column = column + side * distance;
+      const int rise = low_row - SurfaceRow(high_column);
+      if (rise == 0) continue;
+      if (rise < distance || rise > kMaxRampTiles) break;
+
+      const int last_low = high_column - side * rise;
+      if (SurfaceRow(last_low) != low_row ||
+          mined_cells_.count({high_column, low_row - rise}) ||
+          mined_cells_.count({high_column - side, low_row}) ||
+          mined_cells_.count({last_low, low_row}))
+        break;
+      const int first_low = high_column - side;
+      if (std::min(first_low, last_low) <= protected_right &&
+          std::max(first_low, last_low) >= protected_left)
+        break;
+
+      const float high = base - (rise - distance + 1) * kTile;
+      return side < 0 ? Surface{high, high + kTile, base}
+                      : Surface{high + kTile, high, base};
     }
-  return solids;
+  }
+  return {base, base, base};
+}
+
+float WorldMap::GroundAt(float x) const
+{
+  const int column = TileGrid::WorldToTile({x, 0.f}).x;
+  return SurfaceAt(column).Height(x - column * TileGrid::kTileSize);
 }
 
 void WorldMap::Draw(sf::RenderTarget& target) const
@@ -194,6 +257,27 @@ void WorldMap::Draw(sf::RenderTarget& target) const
   const auto half_size = view.getSize() / 2.f;
   const auto first = TileGrid::WorldToTile(view.getCenter() - half_size);
   const auto last = TileGrid::WorldToTile(view.getCenter() + half_size);
+  if (first.y <= WorldGenerator::kSurfaceRows)
+  {
+    constexpr float kTile = TileGrid::kTileSize;
+    sf::VertexArray slopes(sf::PrimitiveType::Triangles);
+    const auto color = TileColor(Tile::Soil);
+    for (int x = first.x; x <= last.x; ++x)
+    {
+      const auto surface = SurfaceAt(x);
+      if (std::min(surface.left_y, surface.right_y) >= surface.base_y) continue;
+      const float left = x * kTile;
+      const float right = left + kTile;
+      slopes.append({{left, surface.left_y}, color});
+      slopes.append({{right, surface.right_y}, color});
+      slopes.append({{right, surface.base_y}, color});
+      slopes.append({{left, surface.left_y}, color});
+      slopes.append({{right, surface.base_y}, color});
+      slopes.append({{left, surface.base_y}, color});
+    }
+    target.draw(slopes);
+  }
+
   const auto first_chunk = ChunkFor(first);
   const auto last_chunk = ChunkFor(last);
   for (int chunk_y = std::max(0, first_chunk.y);
@@ -209,16 +293,34 @@ void WorldMap::Draw(sf::RenderTarget& target) const
       const int top = std::max(first.y, origin.y);
       const int bottom = std::min({last.y, origin.y + grid->Size().y - 1,
                                    WorldGenerator::kWorldRows - 1});
-      for (int y = top; y <= bottom; ++y)
-        for (int x = left; x <= right; ++x)
+      for (int x = left; x <= right; ++x)
+      {
+        const auto surface = SurfaceAt(x);
+        for (int y = top; y <= bottom; ++y)
         {
-          const auto tile = grid->Get(sf::Vector2i(x, y) - origin);
+          const sf::Vector2i cell{x, y};
+          const auto tile = ApplyMining(cell, grid->Get(cell - origin));
           if (tile == Tile::Empty) continue;
 
-          block.setFillColor(TileColor(tile));
-          block.setPosition(TileGrid::TileToWorld({x, y}));
+          const auto position = TileGrid::TileToWorld(cell);
+          const auto color = TileColor(tile);
+          if (position.y == surface.base_y && surface.left_y != surface.right_y &&
+              std::max(surface.left_y, surface.right_y) > surface.base_y)
+          {
+            const float size = TileGrid::kTileSize;
+            const sf::Vertex triangle[]{
+                {{position.x, surface.left_y}, color},
+                {{position.x + size, surface.right_y}, color},
+                {{position.x + (surface.left_y < surface.right_y ? 0.f : size),
+                  position.y + size}, color}};
+            target.draw(triangle, 3, sf::PrimitiveType::Triangles);
+            continue;
+          }
+          block.setFillColor(color);
+          block.setPosition(position);
           target.draw(block);
         }
+      }
     }
 }
 }  // namespace game

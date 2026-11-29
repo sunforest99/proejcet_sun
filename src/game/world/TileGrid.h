@@ -3,14 +3,21 @@
 #define GAME_TILE_GRID_H_
 
 #include <SFML/System/Vector2.hpp>
-
 #include <cmath>
 #include <cstddef>
 #include <vector>
 
 namespace game
 {
-enum class Tile { Empty, Soil, Rock, Scrap, Fuel, Hull };
+enum class Tile
+{
+  Empty,
+  Soil,
+  Rock,
+  Scrap,
+  Fuel,
+  Hull
+};
 
 class TileGrid
 {
@@ -18,7 +25,10 @@ class TileGrid
   static constexpr int kTileSize = 32;
 
   explicit TileGrid(sf::Vector2i size)
-      : size_(size), tiles_(static_cast<std::size_t>(size.x) * size.y, Tile::Empty) {}
+      : size_(size),
+        tiles_(static_cast<std::size_t>(size.x) * size.y, Tile::Empty)
+  {
+  }
 
   [[nodiscard]] sf::Vector2i Size() const { return size_; }
   [[nodiscard]] bool Contains(sf::Vector2i cell) const

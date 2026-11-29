@@ -51,14 +51,6 @@ Tile UndergroundTile(std::uint32_t seed, int column, int row)
   return (vein >> 20) & 1u ? Tile::Scrap : Tile::Fuel;
 }
 
-int SurfaceRow(std::uint32_t seed, int column)
-{
-  constexpr int kMinSurfaceRow = 11;
-  return kMinSurfaceRow +
-      static_cast<int>(Hash(seed, FloorDivide(column, kPlateauWidth)) %
-                       (WorldGenerator::kSurfaceRows - kMinSurfaceRow));
-}
-
 Tile ColumnTile(std::uint32_t seed, sf::Vector2i cell, int surface)
 {
   if (cell.y < surface || cell.y >= WorldGenerator::kWorldRows) return Tile::Empty;
@@ -68,6 +60,14 @@ Tile ColumnTile(std::uint32_t seed, sf::Vector2i cell, int surface)
   return depth <= 2 ? Tile::Soil : UndergroundTile(seed, cell.x, cell.y);
 }
 }  // namespace
+
+int WorldGenerator::SurfaceRow(std::uint32_t seed, int column)
+{
+  constexpr int kMinSurfaceRow = 11;
+  return kMinSurfaceRow +
+      static_cast<int>(Hash(seed, FloorDivide(column, kPlateauWidth)) %
+                       (WorldGenerator::kSurfaceRows - kMinSurfaceRow));
+}
 
 Tile WorldGenerator::TileAt(std::uint32_t seed, sf::Vector2i cell)
 {

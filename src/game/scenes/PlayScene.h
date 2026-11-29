@@ -1,17 +1,16 @@
 #ifndef GAME_PLAY_SCENE_H_
 #define GAME_PLAY_SCENE_H_
 
-#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/Rect.hpp>
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/Text.hpp>
-
 #include <cstdint>
 #include <string_view>
 
-#include "game/world/Fortress.h"
-#include "game/world/WorldMap.h"
 #include "framework/Camera.h"
 #include "framework/Scene.h"
+#include "game/world/Fortress.h"
+#include "game/world/WorldMap.h"
 
 namespace sf
 {
@@ -49,10 +48,10 @@ class PlayScene final : public framework::Scene
   const sf::Font& minimap_font_;
   Fortress fortress_;
   sf::Text drive_hud_;
+  int displayed_scrap_ = -1;
   int displayed_fuel_tenths_ = -1;
   std::string_view displayed_status_;
   bool follow_fortress_ = true;
-  sf::RectangleShape player_{{24.f, 54.f}};
 };
 }  // namespace game
 

@@ -4,13 +4,11 @@
 
 #include <SFML/Graphics/Transform.hpp>
 #include <SFML/System/Vector2.hpp>
-
+#include <array>
 #include <optional>
 #include <string_view>
 
 #include "FortressMap.h"
-#include "framework/Collider.h"
-#include "framework/Physics.h"
 #include "framework/Transform.h"
 
 namespace sf
@@ -25,12 +23,24 @@ class WorldMap;
 class Fortress
 {
  public:
-  enum class State { Travel, Anchoring, Anchored, Retracting };
-  enum class FuelMode { Consume, Fixed };
-  static constexpr int kMaxStepTiles = 2;
+  enum class State
+  {
+    Travel,
+    Anchoring,
+    Anchored,
+    Retracting
+  };
+  enum class FuelMode
+  {
+    Consume,
+    Fixed
+  };
+
+  enum class Drive { Default, Quadruped };
 
   explicit Fortress(sf::Vector2f position, float fuel = 20.f,
-                    FuelMode fuel_mode = FuelMode::Consume);
+                    FuelMode fuel_mode = FuelMode::Consume, FortressMap map = {},
+                    Drive drive = Drive::Default);
 
   void Update(const WorldMap& world, float drive, float delta_seconds);
   void ToggleAnchor();
@@ -38,8 +48,13 @@ class Fortress
   void Draw(sf::RenderTarget& target) const;
 
   [[nodiscard]] sf::Transform RenderPose() const;
-  [[nodiscard]] sf::Vector2f Position() const { return transform_.getPosition(); }
-  [[nodiscard]] sf::Vector2f CrewSpawn(sf::Vector2f size) const { return Position() + map_.PlayerSpawn(size); }
+  [[nodiscard]] sf::Vector2f Position() const
+  {
+    return transform_.getPosition();
+  }
+  [[nodiscard]] sf::Vector2f Size() const { return TileGrid::TileToWorld(map_.Size()); }
+  void CollectSupplies(WorldMap& world);
+  [[nodiscard]] int Scrap() const { return scrap_; }
   [[nodiscard]] std::optional<sf::Vector2f> TerrainSupportFoot() const;
   [[nodiscard]] State Mode() const { return state_; }
   [[nodiscard]] bool IsGrounded() const { return grounded_; }
@@ -54,21 +69,34 @@ class Fortress
     sf::Vector2f foot;
   };
 
-  void UpdateTilt(sf::Vector2f movement, float downhill_angle, float delta_seconds);
+  struct Leg
+  {
+    sf::Vector2f foot;
+    sf::Vector2f start;
+    sf::Vector2f goal;
+  };
+
+  void UpdateWalkingPose(const WorldMap& world, float step);
+  void DrawLegs(sf::RenderTarget& target) const;
+  void UpdateTerrainPose(const WorldMap& world, float step);
 
   FortressMap map_;
+  Drive drive_;
+  std::array<Leg, 4> legs_{};
+  bool legs_initialized_ = false;
+  int swing_leg_ = -1;
+  float swing_progress_ = 0.f;
+  float walking_body_y_ = 0.f;
   framework::Transform transform_;
-  framework::Physics physics_;
-  framework::Collider hull_{{{0.f, 0.f}, TileGrid::TileToWorld(FortressMap::kSize)}};
+  sf::Vector2f velocity_{};
   State state_ = State::Travel;
   float anchor_progress_ = 0.f;
   float drive_condition_ = 1.f;
   FuelMode fuel_mode_;
   float fuel_;
+  int scrap_ = 0;
   float tilt_ = 0.f;
-  float target_tilt_ = 0.f;
-  float tilt_time_ = 0.f;
-  float tilt_pivot_ = 0.5f;
+  float pose_lift_ = 0.f;
   std::optional<TerrainSupport> terrain_support_;
   bool grounded_ = false;
   bool blocked_ = false;

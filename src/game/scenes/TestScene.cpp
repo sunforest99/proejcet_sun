@@ -49,12 +49,8 @@ void CheckFortressDriving()
                                            sf::Vector2i(1, -FortressMap::kSize.y));
   Fortress fortress(start);
   constexpr float kStep = 1.f / 60.f;
-  const sf::Vector2f crew_size{24.f, 54.f};
-  const auto crew_offset = fortress.CrewSpawn(crew_size) - fortress.Position();
   for (int frame = 0; frame < 12; ++frame) fortress.Update(world, -1.f, kStep);
   Require(fortress.Position().x < start.x && fortress.IsGrounded(), "fortress drives on flat ground");
-  Require(fortress.CrewSpawn(crew_size) - fortress.Position() == crew_offset,
-          "crew moves with the fortress");
   Require(fortress.Fuel() < 20.f, "driving consumes fuel");
 
   Fortress fixed_fuel(start, 0.f, Fortress::FuelMode::Fixed);
@@ -85,6 +81,21 @@ void CheckFortressDriving()
   Require(fortress.Mode() == Fortress::State::Travel && fortress.Position().x > anchored.x,
           "fortress can leave after retracting its supports");
 
+  const auto& haejin = FortressMap::Haejin();
+  WorldMap supply_world(42, haejin.Size());
+  const auto supply_start = TileGrid::TileToWorld(
+      supply_world.Spawn().ground_cell + sf::Vector2i(1, -haejin.Size().y));
+  Fortress supply_ship(supply_start, 120.f, Fortress::FuelMode::Consume, haejin);
+  supply_ship.CollectSupplies(supply_world);
+  Require(supply_ship.Scrap() == 0 && supply_ship.Fuel() == 120.f,
+          "supplies cannot be collected while travelling");
+  supply_ship.ToggleAnchor();
+  for (int frame = 0; frame < 60; ++frame) supply_ship.Update(supply_world, 0.f, kStep);
+  for (int attempt = 0; attempt < 20; ++attempt) supply_ship.CollectSupplies(supply_world);
+  Require(supply_ship.Mode() == Fortress::State::Anchored &&
+              supply_ship.Scrap() > 0 && supply_ship.Fuel() > 120.f,
+          "anchored starter can replenish scrap and drive fuel");
+
   Fortress low_fuel(start, 0.03f);
   for (int frame = 0; frame < 90; ++frame) low_fuel.Update(world, -1.f, kStep);
   Require(low_fuel.Fuel() == 0.f && low_fuel.Status() == "Out of fuel" &&
@@ -98,13 +109,11 @@ void CheckFortressDriving()
 
   const auto FindSurface = [](int column)
   {
-    int row = 0;
-    while (WorldGenerator::TileAt(42, {column, row}) == Tile::Empty) ++row;
-    return row;
+    return WorldGenerator::SurfaceRow(42, column);
   };
   int wall_column = 96;
   while (wall_column < 2400 &&
-         FindSurface(wall_column - 1) - FindSurface(wall_column) <= Fortress::kMaxStepTiles)
+         FindSurface(wall_column - 1) - FindSurface(wall_column) <= WorldMap::kMaxRampTiles)
     wall_column += 12;
   Require(wall_column < 2400, "test seed has a cliff beyond the camera cache");
   const int floor = FindSurface(wall_column - 1);
@@ -141,110 +150,102 @@ void CheckFortressDriving()
            std::abs(foot->x - joint.x) < 0.1f && std::abs(foot->y - floor_y) < 0.1f;
   };
 
-  for (int height = 1; height <= Fortress::kMaxStepTiles; ++height)
+  constexpr float kTile = TileGrid::kTileSize;
+  const auto hull = TileGrid::TileToWorld(FortressMap::kSize);
+  sf::RenderTexture ramp_preview({128, 128});
+  for (int height = 1; height <= WorldMap::kMaxRampTiles; ++height)
   {
-    for (const int direction : {-1, 1})
+    for (const int uphill : {-1, 1})
     {
-      const int edge = FindStep(direction, height);
-      const int low_floor = FindSurface(direction == 1 ? edge - 1 : edge);
-      const int high_floor = low_floor - height;
-      const int body_left = direction == 1 ? edge - FortressMap::kSize.x : edge;
-      const auto lower = TileGrid::TileToWorld({body_left, low_floor - FortressMap::kSize.y});
-      const float upper_y = TileGrid::TileToWorld({0, high_floor - FortressMap::kSize.y}).y;
+      const int edge = FindStep(uphill, height);
+      const float high_y = std::min(FindSurface(edge - 1), FindSurface(edge)) * kTile;
+      const float low_y = high_y + height * kTile;
+      const float high_x = edge * kTile;
+      const float low_x = high_x - uphill * height * kTile;
+      const float center = (high_x + low_x) / 2.f;
+      Require(std::abs(world.GroundAt(center) - (high_y + low_y) / 2.f) < 0.01f &&
+                  std::abs(world.GroundAt(center + 4.f) - world.GroundAt(center - 4.f) +
+                           uphill * 8.f) < 0.01f,
+              "small steps have a continuous sloping surface");
 
-      Fortress climbing(lower);
-      climbing.Update(world, static_cast<float>(direction), kStep);
-      Require((climbing.Position().x - lower.x) * direction > 0.f &&
-                  climbing.Position().y == upper_y && climbing.IsGrounded(),
-              "fortress climbs a traversable step in either direction");
-      Require(PoseSlope(climbing) * direction < 0.f, "uphill pose raises the front");
-
-      // Most of the hull hangs over the lower ground, with its last edge still resting on the ledge.
-      const float edge_x = TileGrid::TileToWorld({edge, 0}).x;
-      const auto hull_size = TileGrid::TileToWorld(FortressMap::kSize);
-      const float width = hull_size.x;
-      const sf::Vector2f ledge_contact{edge_x, upper_y + hull_size.y};
-      const sf::Vector2f climbing_rear{
-          climbing.Position().x + (direction > 0 ? 0.f : width), ledge_contact.y};
-      const auto climb_pose = climbing.RenderPose();
-      Require((climb_pose.transformPoint(ledge_contact) - ledge_contact).length() < 0.01f &&
-                  ReachesFloor(climbing, climb_pose.transformPoint(climbing_rear),
-                               TileGrid::TileToWorld({0, low_floor}).y),
-              "ascent keeps contact with both levels as soon as the front climbs");
-
-      const float upper_x = direction == 1 ? edge_x - width + 0.25f : edge_x - 0.25f;
-      Fortress descending({upper_x, upper_y});
-      for (int frame = 0; frame < 20; ++frame) descending.Update(world, 0.f, kStep);
-
-      constexpr float kOverhang = 24.f;
-      const float overhang_x = direction == 1 ? edge_x - width + kOverhang : edge_x - kOverhang;
-      Fortress tipping({overhang_x, upper_y});
-      tipping.Update(world, static_cast<float>(-direction), kStep);
-      Require(tipping.Position().y == upper_y && tipping.IsGrounded() &&
-                  PoseSlope(tipping) * -direction > 0.f,
-              "front tips downhill before the fortress begins descending");
-      Require((tipping.RenderPose().transformPoint(ledge_contact) - ledge_contact).length() < 0.01f,
-              "downhill tilt pivots at the actual ground edge");
-      for (int frame = 0; frame < 40; ++frame) tipping.Update(world, 0.f, kStep);
-      Require(tipping.IsGrounded() && PoseSlope(tipping) * -direction > 0.f,
-              "overhanging fortress stays tilted while stopped");
-      Require(std::abs(PoseSlope(tipping)) <= (height == 1 ? 22.f : 38.f),
-              "short overhang does not tip the chassis onto its side");
-      constexpr float kReachableOverhang = 80.f;
-      const float reaching_x = direction == 1 ? edge_x - width + kReachableOverhang
-                                              : edge_x - kReachableOverhang;
-      Fortress reaching({reaching_x, upper_y});
-      for (int frame = 0; frame < 40; ++frame) reaching.Update(world, 0.f, kStep);
-      const sf::Vector2f reaching_nose{reaching_x + (direction > 0 ? 0.f : width), ledge_contact.y};
-      Require(ReachesFloor(reaching, reaching.RenderPose().transformPoint(reaching_nose),
-                           TileGrid::TileToWorld({0, low_floor}).y),
-              "an overhang reaches the lower surface before descending");
-
-      bool stayed_grounded = descending.IsGrounded();
-      for (int frame = 0; frame < 8 && descending.Position().y != lower.y; ++frame)
+      const auto walker_size = TileGrid::TileToWorld(haejin.Size());
+      const float walker_start_x = uphill > 0 ? low_x - walker_size.x - 4.f : low_x + 4.f;
+      Fortress walker({walker_start_x, low_y - walker_size.y},
+                      120.f, Fortress::FuelMode::Consume, haejin,
+                      Fortress::Drive::Quadruped);
+      walker.Update(world, 0.f, kStep);
+      bool walker_climbed = false;
+      for (int frame = 0; frame < 500 && !walker_climbed; ++frame)
       {
-        descending.Update(world, static_cast<float>(-direction), kStep);
-        stayed_grounded &= descending.IsGrounded();
+        walker.Update(world, static_cast<float>(uphill), kStep);
+        walker_climbed = std::abs(walker.Position().y + walker_size.y - high_y) < 0.1f;
       }
-      Require(stayed_grounded && descending.Position().y == lower.y,
-              "fortress follows a small descent in either direction");
-      const auto lower_floor_y = TileGrid::TileToWorld({0, low_floor}).y;
-      const sf::Vector2f landed_nose{
-          descending.Position().x + (direction > 0 ? 0.f : width), lower_floor_y};
-      Require(PoseSlope(descending) * -direction > 0.f &&
-                  (descending.RenderPose().transformPoint(landed_nose) - landed_nose).length() < 0.01f,
-              "front stays planted while the rear settles after a descent");
-      for (int frame = 0; frame < 45; ++frame) descending.Update(world, 0.f, kStep);
-      Require(std::abs(PoseSlope(descending)) < 0.01f, "fortress levels out on the lower floor");
+      Require(walker_climbed && walker.IsGrounded(),
+              "quadruped reaches the top of a continuous ramp in either direction");
+
+      WorldMap visible(42);
+      const sf::Vector2f middle{center, world.GroundAt(center)};
+      visible.UpdateVisible(middle, {128.f, 128.f});
+      ramp_preview.setView(sf::View(middle, {128.f, 128.f}));
+      ramp_preview.clear(sf::Color::Transparent);
+      visible.Draw(ramp_preview);
+      ramp_preview.display();
+      const auto image = ramp_preview.getTexture().copyToImage();
+      Require(image.getPixel({64, 56}).a == 0 && image.getPixel({64, 72}).a != 0,
+              "rendered ramp and driving surface agree");
+
+      for (const int drive : {-uphill, uphill})
+      {
+        const bool climbing = drive == uphill;
+        const float from = climbing ? low_x : high_x;
+        const float to = climbing ? high_x : low_x;
+        const float start_y = climbing ? low_y : high_y;
+        const float end_y = climbing ? high_y : low_y;
+        const float start_x = drive > 0 ? from - hull.x - 8.f : from + 8.f;
+        const float end_x = drive > 0 ? to : to - hull.x;
+        Fortress crossing({start_x, start_y - hull.y});
+        bool saw_intermediate_height = false;
+        bool leaned = false;
+        for (int frame = 0; frame < 180 && (crossing.Position().x - end_x) * drive < 0.f; ++frame)
+        {
+          const float previous_y = crossing.Position().y;
+          crossing.Update(world, static_cast<float>(drive), kStep);
+          const float y = crossing.Position().y;
+          const float slope = PoseSlope(crossing);
+          saw_intermediate_height |= y + hull.y > high_y + 1.f && y + hull.y < low_y - 1.f;
+          leaned |= slope * uphill < -1.f;
+          Require(crossing.IsGrounded() && std::abs(y - previous_y) < 3.f,
+                  "fortress follows the ramp without jumping or dropping");
+          Require(std::abs(slope) <= 38.f, "fortress pitch remains bounded");
+        }
+        Require((crossing.Position().x - end_x) * drive >= 0.f &&
+                    std::abs(crossing.Position().y + hull.y - end_y) < 0.1f &&
+                    saw_intermediate_height && leaned,
+                "fortress climbs and descends the ramp in both directions");
+      }
     }
   }
 
-  for (const int drop : {1, 4})
+  for (const int direction : {-1, 1})
   {
-    for (const int direction : {-1, 1})
-    {
-      int edge = 96;
-      while (edge < 2400 && (FindSurface(edge) - FindSurface(edge - 1)) * direction != drop)
-        edge += 12;
-      Require(edge < 2400, "test seed has the requested drop");
-      const int high_row = std::min(FindSurface(edge - 1), FindSurface(edge));
-      const auto edge_top = TileGrid::TileToWorld({edge, high_row});
-      const auto hull = TileGrid::TileToWorld(FortressMap::kSize);
-      constexpr float kSupportedWidth = 24.f;
-      const float x = direction > 0 ? edge_top.x - kSupportedWidth
-                                    : edge_top.x + kSupportedWidth - hull.x;
-      Fortress overhang({x, edge_top.y - hull.y});
-      for (int frame = 0; frame < 60; ++frame) overhang.Update(world, 0.f, kStep);
-      const auto nose = sf::Vector2f(x + (direction > 0 ? hull.x : 0.f), edge_top.y);
-      const auto lowered_nose = overhang.RenderPose().transformPoint(nose);
-      Require(overhang.IsGrounded() && overhang.Position().x == x &&
-                  overhang.Position().y == edge_top.y - hull.y,
-              "fortress still rests on the upper ledge without input");
-      Require(ReachesFloor(overhang, lowered_nose, edge_top.y + drop * TileGrid::kTileSize),
-              "parked overhang reaches the lower ground");
-      Require((overhang.RenderPose().transformPoint(edge_top) - edge_top).length() < 0.01f,
-              "parked overhang keeps the ledge in contact");
-    }
+    constexpr int kDrop = 4;
+    int edge = 96;
+    while (edge < 2400 && (FindSurface(edge) - FindSurface(edge - 1)) * direction != kDrop)
+      edge += 12;
+    Require(edge < 2400, "test seed has the requested cliff");
+    const int high_row = std::min(FindSurface(edge - 1), FindSurface(edge));
+    const auto edge_top = TileGrid::TileToWorld({edge, high_row});
+    const float x = direction > 0 ? edge_top.x - 24.f : edge_top.x + 24.f - hull.x;
+    Fortress overhang({x, edge_top.y - hull.y});
+    for (int frame = 0; frame < 60; ++frame) overhang.Update(world, 0.f, kStep);
+    const auto nose = sf::Vector2f(x + (direction > 0 ? hull.x : 0.f), edge_top.y);
+    Require(overhang.IsGrounded() && overhang.Position().x == x &&
+                overhang.Position().y == edge_top.y - hull.y &&
+                std::abs(PoseSlope(overhang)) <= 38.f,
+            "parked overhang stays grounded with a bounded pitch");
+    Require(ReachesFloor(overhang, overhang.RenderPose().transformPoint(nose),
+                         edge_top.y + kDrop * kTile),
+            "parked overhang keeps its support on the lower ground");
   }
 
   int seam = WorldGenerator::kChunkSize.x * 2;
@@ -302,6 +303,10 @@ void CheckWorldStart()
       const int height = x == ground.x ? 2 : FortressMap::kSize.y;
       Require(grid.Contains({x, ground.y}) && grid.Get({x, ground.y}) != Tile::Empty,
               "start and fortress have a floor");
+      const auto surface = world.SurfaceAt(x);
+      Require(surface.left_y == ground.y * TileGrid::kTileSize &&
+                  surface.right_y == surface.left_y,
+              "ramps leave the spawn and fortress footprint level");
       for (int y = ground.y - height; y < ground.y; ++y)
         Require(grid.Get({x, y}) == Tile::Empty, "start and fortress have clearance");
     }
@@ -346,6 +351,41 @@ void CheckWorldStart()
   Require(streamed.LoadedTile({-width - 1, 16}) == expected_left.Get({width - 1, 16}),
           "returning to an unloaded chunk restores its terrain");
 
+  const int ore_column = -width - 1;
+  int ore_row = WorldGenerator::SurfaceRow(42, ore_column);
+  const auto surface_tile = streamed.LoadedTile({ore_column, ore_row});
+  const bool surface_ore = surface_tile == Tile::Scrap || surface_tile == Tile::Fuel;
+  while (streamed.LoadedTile({ore_column, ore_row}) != Tile::Scrap &&
+         streamed.LoadedTile({ore_column, ore_row}) != Tile::Fuel &&
+         ore_row < WorldGenerator::kWorldRows)
+    ++ore_row;
+  const sf::Vector2i ore_cell{ore_column, ore_row};
+  const auto ore = streamed.LoadedTile(ore_cell);
+  Require(ore == Tile::Scrap || ore == Tile::Fuel, "streamed column has a resource fixture");
+  Require(streamed.MineTile(ore_cell) == ore && streamed.LoadedTile(ore_cell) == Tile::Empty &&
+              !streamed.MineTile(ore_cell),
+          "mined ore becomes empty and only yields once");
+  if (surface_ore)
+  {
+    const auto surface = streamed.SurfaceAt(ore_column);
+    Require(surface.left_y == (ore_row + 1) * TileGrid::kTileSize &&
+                surface.right_y == surface.left_y,
+            "removing surface ore also lowers the ground");
+  }
+  streamed.UpdateVisible(TileGrid::TileToWorld({10 * width, 0}), {800.f, 600.f});
+  Require(!streamed.LoadedTile(ore_cell), "mining fixture leaves the loaded chunks");
+  streamed.UpdateVisible(TileGrid::TileToWorld(ore_cell), {800.f, 600.f});
+  Require(streamed.LoadedTile(ore_cell) == Tile::Empty,
+          "mined ore stays empty when the chunk loads again");
+
+  auto rock_cell = ore_cell;
+  while (rock_cell.y < WorldGenerator::kWorldRows &&
+         streamed.LoadedTile(rock_cell) != Tile::Rock)
+    ++rock_cell.y;
+  Require(streamed.MineTile(rock_cell) == Tile::Rock &&
+              streamed.LoadedTile(rock_cell) == Tile::Empty,
+          "mining breaks rock beneath the surface");
+
   constexpr int last_row = WorldGenerator::kWorldRows - 1;
   constexpr int height = WorldGenerator::kChunkSize.y;
   constexpr int bottom_origin = last_row / height * height;
@@ -362,10 +402,10 @@ void CheckWorldStart()
   streamed.UpdateVisible(TileGrid::TileToWorld(deep), {800.f, 600.f});
   Require(streamed.LoadedTile(deep) == lowest, "returning to depth restores the same tiles");
   FortressMap fortress;
-  const sf::Vector2f player_size{24.f, 54.f};
   Require(fortress.Grid().Get({0, 0}) == Tile::Hull &&
-              fortress.PlayerSpawn(player_size) == sf::Vector2f(4.f, 74.f),
-          "fortress map stores its hull and boarding spawn in local coordinates");
+              FortressMap::Haejin().Size() == sf::Vector2i(14, 10),
+          "starting layouts derive their dimensions from their decks");
+
 }
 
 void BindControls(framework::Input& input)
@@ -672,28 +712,21 @@ void TestScene::RunChecks(framework::Game& game)
   world_preview.display();
   const auto image = world_preview.getTexture().copyToImage();
   Require(image.getPixel({592, 18}) == sf::Color(144, 164, 190), "minimap frame at top right");
-  const auto ground_cell = WorldMap(42).Spawn().ground_cell;
+  const auto starter = FortressMap::Haejin();
+  const auto ground_cell = WorldMap(42, starter.Size()).Spawn().ground_cell;
   const auto ground = TileGrid::TileToWorld(ground_cell);
   const auto fortress_position = TileGrid::TileToWorld(
-      ground_cell + sf::Vector2i(1, -FortressMap::kSize.y));
-  const Fortress expected_fortress(fortress_position);
-  const sf::Vector2f player_size{24.f, 54.f};
-  const auto player_center = expected_fortress.CrewSpawn(player_size) + player_size / 2.f;
-  const auto fortress_center = expected_fortress.Position() + TileGrid::TileToWorld(FortressMap::kSize) / 2.f;
+      ground_cell + sf::Vector2i(1, -starter.Size().y));
+  const auto fortress_center = fortress_position + TileGrid::TileToWorld(starter.Size()) / 2.f;
   const auto view_center_tile = TileGrid::WorldToTile(world_preview.getView().getCenter());
   const auto mini_start = TileGrid::TileToWorld({view_center_tile.x - 32, 0});
   const auto MiniPixel = [&](sf::Vector2f position)
   {
     return sf::Vector2u(sf::Vector2f(592.f, 16.f) + (position - mini_start) * (3.f / TileGrid::kTileSize));
   };
-  Require(image.getPixel(MiniPixel(player_center)) == sf::Color(255, 228, 162),
-          "minimap highlights the boarded player");
   Require(image.getPixel(MiniPixel(fortress_center)) == sf::Color(248, 161, 91),
           "minimap highlights the starter fortress");
-  const auto player_pixel = world_preview.mapCoordsToPixel(player_center);
-  Require(image.getPixel(sf::Vector2u(player_pixel)) == sf::Color(255, 228, 162),
-          "PlayScene starts the player inside the fortress");
-  const auto hull_pixel = world_preview.mapCoordsToPixel(expected_fortress.Position() + sf::Vector2f(16.f, 16.f));
+  const auto hull_pixel = world_preview.mapCoordsToPixel(fortress_position + sf::Vector2f(16.f, 16.f));
   Require(image.getPixel(sf::Vector2u(hull_pixel)) == sf::Color(165, 113, 65),
           "PlayScene spawns a prebuilt fortress");
   const auto border = world_preview.mapCoordsToPixel(ground + sf::Vector2f(0.f, 16.f));

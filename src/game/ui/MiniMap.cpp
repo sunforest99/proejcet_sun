@@ -22,6 +22,14 @@ constexpr sf::Vector2i kMapTiles{64, 36};
 constexpr float kTilePixels = 3.f;
 constexpr float kMargin = 16.f;
 constexpr sf::Color kFrameColor(144, 164, 190);
+constexpr float kCoordinateGap = 4.f;
+constexpr float kCoordinateHeight = 25.f;
+
+sf::FloatRect MapPanel(sf::Vector2f ui_size)
+{
+  const auto size = sf::Vector2f(kMapTiles) * kTilePixels;
+  return {{ui_size.x - size.x - kMargin, kMargin}, size};
+}
 
 sf::Color MapColor(Tile tile)
 {
@@ -64,11 +72,19 @@ void DrawMarker(sf::RenderTarget& target, sf::FloatRect panel, sf::Vector2f posi
 }
 }  // namespace
 
-void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View& camera,
-                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f player, sf::Vector2f fortress)
+bool MiniMapContains(sf::Vector2f ui_size, sf::Vector2f point)
 {
-  const auto panel_size = sf::Vector2f(kMapTiles) * kTilePixels;
-  const sf::FloatRect panel({ui_size.x - panel_size.x - kMargin, kMargin}, panel_size);
+  const auto panel = MapPanel(ui_size);
+  const sf::FloatRect coordinates(
+      panel.position + sf::Vector2f(0.f, panel.size.y + kCoordinateGap),
+      {panel.size.x, kCoordinateHeight});
+  return panel.contains(point) || coordinates.contains(point);
+}
+
+void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View& camera,
+                 sf::Vector2f ui_size, const sf::Font& font, sf::Vector2f fortress)
+{
+  const auto panel = MapPanel(ui_size);
   const auto camera_tile = TileGrid::WorldToTile(camera.getCenter());
   auto first = camera_tile - kMapTiles / 2;
   first.y = std::clamp(first.y, 0, WorldGenerator::kWorldRows - kMapTiles.y);
@@ -106,15 +122,14 @@ void DrawMiniMap(sf::RenderTarget& target, const WorldMap& world, const sf::View
   target.draw(visible);
 
   DrawMarker(target, panel, ToMiniMap(fortress), sf::Color(248, 161, 91));
-  DrawMarker(target, panel, ToMiniMap(player), sf::Color(255, 228, 162));
 
   frame.setFillColor(sf::Color::Transparent);
   frame.setOutlineColor(kFrameColor);
   frame.setOutlineThickness(-1.f);
   target.draw(frame);
 
-  sf::RectangleShape coordinate_bar({panel.size.x, 25.f});
-  coordinate_bar.setPosition(panel.position + sf::Vector2f(0.f, panel.size.y + 4.f));
+  sf::RectangleShape coordinate_bar({panel.size.x, kCoordinateHeight});
+  coordinate_bar.setPosition(panel.position + sf::Vector2f(0.f, panel.size.y + kCoordinateGap));
   coordinate_bar.setFillColor(sf::Color(24, 33, 49));
   target.draw(coordinate_bar);
 
