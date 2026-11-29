@@ -1,0 +1,3899 @@
+{
+  "schema_version": 1,
+  "grid": {
+    "cell_size_px": 32,
+    "coordinates": "y_up",
+    "first_deck_y": 0
+  },
+  "builds": [
+    {
+      "id": "b01_start",
+      "name": "Haejin departure",
+      "reference_mass_t": 240.9,
+      "residents": 16,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 14
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 14
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "diesel_engine",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 7,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "hand_crank_generator",
+          "x": 7,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 9,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "lord_hall",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "capsule_bunks",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "smart_farm",
+          "x": 3,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 7,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_tap",
+          "x": 8,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "petition_box",
+          "x": 8,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 1,
+          "flip_x": true
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hull_cargo_net",
+          "x": 15,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "hull_cargo_net",
+          "x": 15,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 15,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": -1,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 5,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 11,
+          "y": -2,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b02_early_self",
+      "name": "Independent",
+      "reference_mass_t": 348.1,
+      "residents": 28,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 15
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 15
+        },
+        {
+          "level": 2,
+          "left": 0,
+          "right_exclusive": 13
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "wheel_axle",
+          "x": -1,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 3,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 7,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 11,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_engine",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "hand_crank_generator",
+          "x": 4,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 4,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "treadmill_dynamo",
+          "x": 5,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 8,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 9,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 11,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 12,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "smart_farm",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 4,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 5,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 6,
+          "y": 5,
+          "flip_x": true
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 7,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "switchboard",
+          "x": 8,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "petition_box",
+          "x": 8,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "speaking_tube",
+          "x": 8,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 9,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 10,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 12,
+          "y": 5,
+          "flip_x": true
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 13,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 14,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 14,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "stabilizer",
+          "x": 3,
+          "y": 8,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 0,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 4,
+          "y": 9,
+          "flip_x": true
+        },
+        {
+          "module_id": "toilet",
+          "x": 8,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 10,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": -1,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 0,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 3,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 4,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 7,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "light_tower",
+          "x": 9,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 10,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 13,
+          "y": 13,
+          "flip_x": true
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": 14,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 14,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "dozer_plow",
+          "x": 16,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_cactus",
+          "x": 16,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": -2,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_cactus",
+          "x": -2,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_cactus",
+          "x": -2,
+          "y": 4,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_cactus",
+          "x": -2,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": -2,
+          "y": 11,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b03_early_scav",
+      "name": "Scrap collector",
+      "reference_mass_t": 385.6,
+      "residents": 26,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 20
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 20
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "wheel_axle",
+          "x": 0,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 4,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 8,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 12,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "wheel_axle",
+          "x": 16,
+          "y": -2,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": -1,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 20,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_engine",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "chain_hoist",
+          "x": 4,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "smelter",
+          "x": 5,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "scrap_recycler",
+          "x": 9,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 12,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 15,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 16,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 19,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 4,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "assembly_workshop",
+          "x": 5,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 9,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hunting_hangar",
+          "x": 12,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 15,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "speaking_tube",
+          "x": 15,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 16,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 19,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": -1,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 1,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 2,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 3,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 6,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "camo_net",
+          "x": 9,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "roof_garden",
+          "x": 12,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 16,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 17,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "net_launcher",
+          "x": 18,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 19,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 20,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": -2,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 1,
+          "flip_x": true
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 4,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": -2,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "dozer_plow",
+          "x": 21,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": 21,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_cactus",
+          "x": 21,
+          "y": 4,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b04_mid_walker",
+      "name": "Six-leg rough terrain",
+      "reference_mass_t": 445.6,
+      "residents": 40,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 18
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 18
+        },
+        {
+          "level": 2,
+          "left": 0,
+          "right_exclusive": 18
+        },
+        {
+          "level": 3,
+          "left": 4,
+          "right_exclusive": 14
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "hydraulic_hexapod",
+          "x": -1,
+          "y": -5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hydraulic_hexapod",
+          "x": 8,
+          "y": -5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hydraulic_hexapod",
+          "x": 17,
+          "y": -5,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 4,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 11,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 1,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 5,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 6,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 9,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "mining_rig",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 13,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 14,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 17,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 1,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 2,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 4,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 9,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 17,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "smelter",
+          "x": 1,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 5,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 6,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 9,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 13,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 14,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 15,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 0,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 5,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 9,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 14,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "stabilizer",
+          "x": 1,
+          "y": 8,
+          "flip_x": false
+        },
+        {
+          "module_id": "stabilizer",
+          "x": 15,
+          "y": 8,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 0,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 4,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 8,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 10,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 10,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 11,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 12,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 13,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 14,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 4,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "clinic",
+          "x": 7,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 10,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 10,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "flowerpot",
+          "x": 11,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 11,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 12,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 13,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 2,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 19,
+          "y": 1,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b05_mid_trade",
+      "name": "Tracked trade city",
+      "reference_mass_t": 1166.3,
+      "residents": 76,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 34
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 34
+        },
+        {
+          "level": 2,
+          "left": 2,
+          "right_exclusive": 32
+        },
+        {
+          "level": 3,
+          "left": 9,
+          "right_exclusive": 28
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "caterpillar",
+          "x": 0,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 13,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 26,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 12,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 25,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "workers_barracks",
+          "x": 1,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_engine",
+          "x": 7,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 11,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 11,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 11,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 12,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "auto_lubricator",
+          "x": 12,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 16,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 19,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "coal_boiler_room",
+          "x": 20,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 24,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 27,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 27,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 28,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "assembly_workshop",
+          "x": 29,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_lift",
+          "x": 33,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 7,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "tavern",
+          "x": 11,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "community_kitchen",
+          "x": 15,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 18,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 19,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "money_changer",
+          "x": 20,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "market",
+          "x": 22,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "bonded_warehouse",
+          "x": 27,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "customs",
+          "x": 31,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 2,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 5,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 8,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "upper_mansion",
+          "x": 9,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 15,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 18,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 19,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "clinic",
+          "x": 20,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "music_hall",
+          "x": 23,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "rotary_drum_farm",
+          "x": 28,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 31,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "guard_post",
+          "x": 15,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "freezer",
+          "x": 17,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "telegraph_exchange",
+          "x": 20,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "mint",
+          "x": 23,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 26,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_water_tank",
+          "x": 26,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 27,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 27,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "trade_dock",
+          "x": 35,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "trailer_coupler",
+          "x": -3,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": -1,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 0,
+          "y": 10,
+          "flip_x": false
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": 33,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 33,
+          "y": 10,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 1,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "observation_lounge",
+          "x": 4,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "container_stack",
+          "x": 29,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 8,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 11,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 13,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "land_sail_mast",
+          "x": 16,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 19,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 22,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "solar_panel",
+          "x": 23,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 26,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 27,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "semaphore_mast",
+          "x": 28,
+          "y": 17,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b06_mid_predator",
+      "name": "Predator",
+      "reference_mass_t": 1195.9,
+      "residents": 82,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 28
+        },
+        {
+          "level": 1,
+          "left": 1,
+          "right_exclusive": 28
+        },
+        {
+          "level": 2,
+          "left": 2,
+          "right_exclusive": 26
+        },
+        {
+          "level": 3,
+          "left": 3,
+          "right_exclusive": 26
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "caterpillar",
+          "x": -1,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 14,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 21,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 0,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 2,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 3,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 6,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "oil_lantern",
+          "x": 6,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 7,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 10,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 11,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "oil_lantern",
+          "x": 12,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "tool_rack",
+          "x": 13,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 14,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 15,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuse_box",
+          "x": 15,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 16,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 19,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 22,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 25,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 1,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 1,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 2,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "workers_barracks",
+          "x": 3,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "salvage_bay",
+          "x": 9,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 14,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ammo_factory",
+          "x": 15,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "guard_post",
+          "x": 19,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "militia_barracks",
+          "x": 21,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "clinic",
+          "x": 24,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "airlock_door",
+          "x": 27,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 2,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 9,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 13,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 14,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "community_kitchen",
+          "x": 15,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 18,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 18,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 19,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 19,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 20,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "freezer",
+          "x": 24,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 3,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 6,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 9,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "guard_post",
+          "x": 12,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 14,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "war_map_room",
+          "x": 15,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 19,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 23,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "dozer_plow",
+          "x": 29,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "harpoon_winch",
+          "x": 29,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "docking_clamp",
+          "x": 29,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": 29,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "crane_cutter",
+          "x": 27,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "tow_crane",
+          "x": 27,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "reactive_armor",
+          "x": -2,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "reactive_armor",
+          "x": -2,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "rocket_booster",
+          "x": -3,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "reactive_armor",
+          "x": -1,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "reactive_armor",
+          "x": -1,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 0,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 1,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 2,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "camo_net",
+          "x": 3,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 6,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 7,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 8,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 9,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": 11,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 16,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 19,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "mortar_pit",
+          "x": 22,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 24,
+          "y": 17,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b07_late_reactor",
+      "name": "Reactor industrial fortress",
+      "reference_mass_t": 2814.5,
+      "residents": 158,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 42
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 42
+        },
+        {
+          "level": 2,
+          "left": 1,
+          "right_exclusive": 41
+        },
+        {
+          "level": 3,
+          "left": 1,
+          "right_exclusive": 41
+        },
+        {
+          "level": 4,
+          "left": 1,
+          "right_exclusive": 41
+        },
+        {
+          "level": 5,
+          "left": 6,
+          "right_exclusive": 40
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "smr",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "cooling_tower",
+          "x": 5,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "smr",
+          "x": 8,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "smr",
+          "x": 13,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_rod_reprocessor",
+          "x": 18,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "airlock_door",
+          "x": 22,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "decon_room",
+          "x": 23,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 26,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 30,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 34,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 38,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 27,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "canary_cage",
+          "x": 28,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 31,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "chain_hoist",
+          "x": 33,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 35,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "canary_cage",
+          "x": 36,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "tool_rack",
+          "x": 37,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 39,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "canary_cage",
+          "x": 40,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "speaking_tube",
+          "x": 41,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "battery",
+          "x": 5,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 6,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 7,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuse_box",
+          "x": 6,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_wall",
+          "x": 22,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "rtg_cell",
+          "x": 23,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "geiger_counter",
+          "x": 23,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "switchboard",
+          "x": 24,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 24,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "smelter",
+          "x": 26,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 30,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 32,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 34,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 31,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "chain_hoist",
+          "x": 33,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 35,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "rtg_cell",
+          "x": 36,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "magnetic_separator",
+          "x": 37,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "chain_hoist",
+          "x": 38,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "rtg_cell",
+          "x": 39,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "electric_motor",
+          "x": 40,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "workers_barracks",
+          "x": 1,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "workers_barracks",
+          "x": 7,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "workers_barracks",
+          "x": 13,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 19,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 20,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 21,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 20,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 21,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 22,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 24,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 24,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 26,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 28,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 30,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "assembly_workshop",
+          "x": 32,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 36,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 36,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "ammo_factory",
+          "x": 37,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 19,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 20,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 21,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 21,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 22,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 26,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 29,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 32,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 35,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 38,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "rotary_drum_farm",
+          "x": 1,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "rotary_drum_farm",
+          "x": 4,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 7,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 9,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 11,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 13,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 15,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "cricket_farm",
+          "x": 17,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "tool_rack",
+          "x": 7,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 9,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 12,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 15,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 18,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 19,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 21,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 22,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "lord_hall",
+          "x": 26,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "upper_mansion",
+          "x": 30,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "library",
+          "x": 36,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 40,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "fire_control_room",
+          "x": 6,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 9,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "speaking_tube",
+          "x": 9,
+          "y": 22,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuse_box",
+          "x": 9,
+          "y": 23,
+          "flip_x": false
+        },
+        {
+          "module_id": "tube_computer_hall",
+          "x": 10,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 16,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 16,
+          "y": 23,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 17,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 18,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 19,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 20,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "rtg_cell",
+          "x": 21,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 22,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 23,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 18,
+          "y": 23,
+          "flip_x": false
+        },
+        {
+          "module_id": "pipes_cables",
+          "x": 20,
+          "y": 23,
+          "flip_x": false
+        },
+        {
+          "module_id": "petition_box",
+          "x": 23,
+          "y": 23,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 24,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 25,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 5,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 6,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "light_tower",
+          "x": 9,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "container_stack",
+          "x": 10,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 14,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 15,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 17,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "beehive",
+          "x": 18,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 20,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "beehive",
+          "x": 21,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "alarm_siren",
+          "x": 23,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 24,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "beehive",
+          "x": 26,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 28,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "wind_mast",
+          "x": 29,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "rooftop_penthouse",
+          "x": 30,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "rooftop_penthouse",
+          "x": 35,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "flare_launcher",
+          "x": 40,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 0,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 2,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "flare_launcher",
+          "x": -1,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "mine_layer",
+          "x": -3,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": -2,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "rocket_booster",
+          "x": -3,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": -2,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": -2,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": -2,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 10,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": -1,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 12,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 14,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": -1,
+          "y": 16,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": -1,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "smoke_generator",
+          "x": -1,
+          "y": 18,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": -1,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": 43,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": 43,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "flame_turret",
+          "x": 43,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 43,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": 43,
+          "y": 4,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 43,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 43,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 43,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "harpoon_ballista",
+          "x": 42,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 42,
+          "y": 11,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": 42,
+          "y": 12,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 42,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 42,
+          "y": 14,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 42,
+          "y": 15,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": 42,
+          "y": 16,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 42,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "armor_plate",
+          "x": 42,
+          "y": 18,
+          "flip_x": false
+        },
+        {
+          "module_id": "porthole",
+          "x": 42,
+          "y": 19,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": -1,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 7,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 15,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 23,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 31,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "anchor",
+          "x": 39,
+          "y": -3,
+          "flip_x": false
+        }
+      ]
+    },
+    {
+      "id": "b08_late_capital",
+      "name": "Council capital",
+      "reference_mass_t": 1944.2,
+      "residents": 130,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 40
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 40
+        },
+        {
+          "level": 2,
+          "left": 1,
+          "right_exclusive": 39
+        },
+        {
+          "level": 3,
+          "left": 2,
+          "right_exclusive": 38
+        },
+        {
+          "level": 4,
+          "left": 5,
+          "right_exclusive": 35
+        },
+        {
+          "level": 5,
+          "left": 9,
+          "right_exclusive": 31
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "caterpillar",
+          "x": -1,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 7,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 15,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 23,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "caterpillar",
+          "x": 31,
+          "y": -3,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 0,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 1,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 2,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 3,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 4,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 6,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "auto_lubricator",
+          "x": 7,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 10,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 11,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "auto_lubricator",
+          "x": 12,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 15,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "smr",
+          "x": 17,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 22,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 22,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fusion_cell",
+          "x": 24,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "geiger_counter",
+          "x": 24,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "substation_core",
+          "x": 26,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fusion_cell",
+          "x": 28,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuse_box",
+          "x": 28,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "salt_accumulator",
+          "x": 30,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "repair_tendril",
+          "x": 31,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 33,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "boiler_gauge",
+          "x": 33,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "sprinkler",
+          "x": 34,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "gas_turbine_engine",
+          "x": 35,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "auto_lubricator",
+          "x": 36,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "heat_recovery",
+          "x": 39,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "water_purifier",
+          "x": 39,
+          "y": 2,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 0,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_water_tank",
+          "x": 0,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 1,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 2,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 6,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 10,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 14,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 15,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 22,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_water_tank",
+          "x": 22,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 24,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "protein_tank",
+          "x": 26,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 28,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 29,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "freezer",
+          "x": 30,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 32,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_water_tank",
+          "x": 32,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 33,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 34,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 38,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 39,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "wall_water_tank",
+          "x": 39,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 2,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "ward",
+          "x": 6,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "school",
+          "x": 11,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 15,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 16,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "theater",
+          "x": 17,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "library",
+          "x": 24,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 28,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 31,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "hammock_dorm",
+          "x": 34,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 38,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 2,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "servants_quarters",
+          "x": 3,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "upper_mansion",
+          "x": 5,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "greenhouse",
+          "x": 11,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "guard_post",
+          "x": 15,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 28,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 31,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 34,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 37,
+          "y": 13,
+          "flip_x": false
+        },
+        {
+          "module_id": "upper_mansion",
+          "x": 11,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "parliament",
+          "x": 17,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "courtroom",
+          "x": 24,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "polling_station",
+          "x": 28,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 30,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "toilet",
+          "x": 33,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "dew_condenser",
+          "x": 34,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "servants_quarters",
+          "x": 9,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 23,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "union_hall",
+          "x": 24,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "family_cabin",
+          "x": 28,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 1,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "howitzer",
+          "x": 36,
+          "y": 17,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 4,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "radio_jammer",
+          "x": 6,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "alarm_siren",
+          "x": 7,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "turned_sentinel",
+          "x": 32,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "flare_launcher",
+          "x": 34,
+          "y": 21,
+          "flip_x": false
+        },
+        {
+          "module_id": "rooftop_penthouse",
+          "x": 8,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 14,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "shift_bell_tower",
+          "x": 18,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "propaganda_tower",
+          "x": 19,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "watchtower",
+          "x": 20,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "captured_sensor_mast",
+          "x": 21,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "light_tower",
+          "x": 22,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "flak_cannon",
+          "x": 24,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "rooftop_penthouse",
+          "x": 27,
+          "y": 25,
+          "flip_x": false
+        },
+        {
+          "module_id": "bridge_layer",
+          "x": 41,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "harpoon_winch",
+          "x": 41,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 41,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "dust_cyclone",
+          "x": 41,
+          "y": 4,
+          "flip_x": false
+        },
+        {
+          "module_id": "autocannon",
+          "x": 41,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "refuel_boom",
+          "x": 40,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "shanty_annex",
+          "x": -4,
+          "y": 3,
+          "flip_x": false
+        },
+        {
+          "module_id": "hull_cargo_net",
+          "x": -4,
+          "y": 6,
+          "flip_x": false
+        },
+        {
+          "module_id": "trade_dock",
+          "x": -3,
+          "y": 9,
+          "flip_x": false
+        }
+      ]
+    }
+  ]
+}

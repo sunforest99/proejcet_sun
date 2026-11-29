@@ -340,7 +340,7 @@ void CheckFortressMvp()
 
   auto overloaded = modules;
   overloaded.push_back(&ModuleById("water_purifier"));
-  for (int i = 0; i < 3; ++i) overloaded.push_back(&ModuleById("stabilizer"));
+  for (int copy_index = 0; copy_index < 3; ++copy_index) overloaded.push_back(&ModuleById("stabilizer"));
   FortressSystems services;
   FortressSystems other;
   other.TogglePriority();
@@ -838,9 +838,9 @@ void TestScene::Update(float delta_seconds)
   flap_.Update(step);
   flap_.Apply(player_);
 
-  for (std::size_t i = 0; i < checkpoints_.size(); ++i)
-    triggers_.Observe(kPlayerId, player_collider_, player_, i + 1,
-                      checkpoint_collider_, checkpoints_[i]);
+  for (std::size_t checkpoint_index = 0; checkpoint_index < checkpoints_.size(); ++checkpoint_index)
+    triggers_.Observe(kPlayerId, player_collider_, player_, checkpoint_index + 1,
+                      checkpoint_collider_, checkpoints_[checkpoint_index]);
 
   for (const auto& event : triggers_.FinishStep())
   {

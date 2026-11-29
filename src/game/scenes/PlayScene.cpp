@@ -1,4 +1,5 @@
 #include "PlayScene.h"
+#include "game/data/JsonAsset.h"
 
 #include <spdlog/spdlog.h>
 
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <stdexcept>
 #include <memory>
 
@@ -70,28 +70,40 @@ Fortress::FuelMode GetFuelMode()
 FortressArt LoadFortressArt(framework::Resources& resources)
 {
   FortressArt art{resources.GetTexture("atlas_hull.png"), resources.GetTexture("atlas_mod.png"), {}};
-  std::ifstream index(resources.Resolve("module_animation/index.txt"));
-  if (!index) throw std::runtime_error("Unable to open module animation index");
-  std::string id;
-  ModuleAnimation clip{};
-  while (index >> id >> clip.frame_size.x >> clip.frame_size.y >> clip.columns >>
-         clip.frame_count >> clip.fps >> clip.footprint.position.x >> clip.footprint.position.y >>
-         clip.footprint.size.x >> clip.footprint.size.y)
+  const JsonAsset source(resources.Resolve("module_animation/index.json"), 1);
+  const auto& clips = source.Object(source.Root(), "clips");
+  for (auto clip_entry = clips.begin(); clip_entry != clips.end(); ++clip_entry)
   {
+    const auto module_id = clip_entry.name();
+    const auto& definition = *clip_entry;
+    const auto sheet_file = source.String(definition, "sheet");
+    if (sheet_file.empty() || std::filesystem::path(sheet_file).filename().string() != sheet_file ||
+        std::filesystem::path(sheet_file).extension() != ".png")
+      source.Fail("invalid sheet filename for " + module_id);
+
+    const auto& size = source.Object(definition, "frame_size_px");
+    const auto& foot = source.Object(definition, "footprint_px");
+    ModuleAnimation clip{};
+    clip.frame_size = {source.Integer(size, "width"), source.Integer(size, "height")};
+    clip.columns = source.Integer(definition, "columns");
+    clip.frame_count = source.Integer(definition, "frame_count");
+    clip.fps = source.Integer(definition, "fps");
+    clip.footprint = {{source.Integer(foot, "x"), source.Integer(foot, "y")},
+                      {source.Integer(foot, "width"), source.Integer(foot, "height")}};
     if (clip.frame_size.x <= 0 || clip.frame_size.y <= 0 || clip.columns <= 0 ||
         clip.frame_count <= 0 || clip.fps <= 0 || clip.footprint.size.x <= 0 ||
         clip.footprint.size.y <= 0 ||
         !sf::IntRect({}, clip.frame_size).contains(clip.footprint.position) ||
         !sf::IntRect({}, clip.frame_size).contains(clip.footprint.position + clip.footprint.size - sf::Vector2i(1, 1)))
-      throw std::runtime_error("Invalid module animation: " + id);
-    clip.sheet = &resources.GetTexture("module_animation/" + id + ".png");
+      source.Fail("invalid module animation: " + module_id);
+    clip.sheet = &resources.GetTexture("module_animation/" + sheet_file);
     const auto sheet = sf::Vector2i(clip.sheet->getSize());
-    const auto last = clip.FrameAt((clip.frame_count - 0.5f) / clip.fps);
-    if (clip.columns * clip.frame_size.x > sheet.x || last.position.y + last.size.y > sheet.y ||
-        !art.animations.emplace(id, clip).second)
-      throw std::runtime_error("Invalid module animation sheet: " + id);
+    if (clip.columns > sheet.x / clip.frame_size.x ||
+        (clip.frame_count - 1) / clip.columns >= sheet.y / clip.frame_size.y ||
+        !art.animations.emplace(module_id, clip).second)
+      source.Fail("invalid module animation sheet: " + module_id);
   }
-  if (!index.eof() || art.animations.empty()) throw std::runtime_error("Invalid module animation index");
+  if (art.animations.empty()) source.Fail("clips is empty");
   return art;
 }
 
@@ -442,7 +454,7 @@ void PlayScene::UpdateDebugWindow()
 
 std::string PlayScene::DiagnosticsText() const
 {
-  const auto& s = fortress_.Systems();
+  const auto& systems = fortress_.Systems();
   std::string text = korean_hud_
       ? u8"F2 창 닫기  |  1 재고  2 연료 고정  3 건설 완료  4 파손  5 수리\n"
         u8"6 다음 정산  7 운영 정지/재개  8 6분 진행  9 재시작\n\n"
@@ -450,28 +462,28 @@ std::string PlayScene::DiagnosticsText() const
         "6 Settlement  7 Pause/resume  8 Step  9 Restart\n\n";
   text += spdlog::fmt_lib::format(
       "Day {} {:02}:{:02} | {} | {}\n"
-      "{:.1f} t | Shake {:.0f} | Power {}/{} | Crew {}/12 | Deck access {}/{}\n"
+      "{:.1f} t | Shake {:.0f} | Power {}/{} | Crew {}/{} | Deck access {}/{}\n"
       "Fuel {:.1f} | Food {:.1f} | Water {:.1f} | Scrap {} | Metal {:.0f} | Parts {:.0f}\n"
       "Shells {:.0f} | Cash {:.1f} | Offline power {} / crew {}\n",
-      s.day, s.minute / 60, s.minute % 60, fortress_.Status(),
+      systems.day, systems.minute / 60, systems.minute % 60, fortress_.Status(),
       debug_frozen_ ? "PAUSED" : "RUNNING", fortress_.Mass(), fortress_.Shake(),
-      s.power_supply, s.power_demand, s.crew_demand, fortress_.ReachableDecks(), fortress_.Decks(),
-      fortress_.Fuel(), s.Stock(Supply::Food), s.Stock(Supply::Water), fortress_.Scrap(),
-      s.Stock(Supply::Metal), s.Stock(Supply::Parts), s.Stock(Supply::Shells), s.Stock(Supply::Money),
-      s.inactive_power, s.inactive_crew);
-  if (s.day > 1)
+      systems.power_supply, systems.power_demand, systems.crew_demand, FortressSystems::kWorkers, fortress_.ReachableDecks(), fortress_.Decks(),
+      fortress_.Fuel(), systems.Stock(Supply::Food), systems.Stock(Supply::Water), fortress_.Scrap(),
+      systems.Stock(Supply::Metal), systems.Stock(Supply::Parts), systems.Stock(Supply::Shells), systems.Stock(Supply::Money),
+      systems.inactive_power, systems.inactive_crew);
+  if (systems.day > 1)
     text += spdlog::fmt_lib::format(
         "06:00 | Food {:.0f}% | Water {:.0f}% | Mood {} | Tax {:.1f} | Upkeep {:.1f} | Net {:+.1f}\n",
-        s.last_food * 100.f, s.last_water * 100.f, s.satisfaction, s.last_tax, s.last_upkeep, s.last_balance);
+        systems.last_food * 100.f, systems.last_water * 100.f, systems.satisfaction, systems.last_tax, systems.last_upkeep, systems.last_balance);
   if (building_)
   {
     const auto& spec = ModuleCatalog()[selected_module_];
     text += spdlog::fmt_lib::format("\nBuild: {} {}x{} | {:.1f} t | Power {:+} | Crew {} | HP {}\n",
                                   spec.name, spec.size.x, spec.size.y, spec.mass, spec.power, spec.crew, spec.hp);
     text += spdlog::fmt_lib::format("Cost {} scrap, {} metal, {} parts\n",
-                                  spec.cost[0], spec.cost[1], spec.cost[2]);
+                                  spec.cost.scrap, spec.cost.metal, spec.cost.parts);
     if (fortress_.BuildSeconds() > 0.f)
-      text += spdlog::fmt_lib::format("Build {:.1f}s remaining\n", fortress_.BuildSeconds());
+      text += spdlog::fmt_lib::format("Build {:.1f}systems remaining\n", fortress_.BuildSeconds());
     if (build_cell_)
     {
       const auto installed = fortress_.ModuleStatusAt(*build_cell_);

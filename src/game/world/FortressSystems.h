@@ -4,7 +4,6 @@
 #include <SFML/System/Vector2.hpp>
 #include <SFML/Graphics/Rect.hpp>
 
-#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -12,8 +11,41 @@
 namespace game
 {
 enum class Supply { Fuel, Food, Water, Scrap, Metal, Parts, Shells, Wood, Medicine, Money, Count };
+struct SupplyStock
+{
+  float fuel = 0.f;
+  float food = 0.f;
+  float water = 0.f;
+  float scrap = 0.f;
+  float metal = 0.f;
+  float parts = 0.f;
+  float shells = 0.f;
+  float wood = 0.f;
+  float medicine = 0.f;
+  float money = 0.f;
+};
+
 enum class Mount { Interior, Roof, Underside, InsideWall, OutsideWall, Front, Rear, UnderFloor, Any };
 enum class ModuleActivity { Running, NoPower, NoCrew, NoFuel, NeedsWater, NeedsAnchor, NoAccess };
+
+struct ConstructionCost
+{
+  int scrap = 0;
+  int metal = 0;
+  int parts = 0;
+};
+
+struct ModuleOperation
+{
+  bool essential_service = false;
+  bool requires_anchor = false;
+  bool requires_water_source = false;
+  float fuel_per_tick = 0.f;
+  float food_per_tick = 0.f;
+  float water_per_tick = 0.f;
+  float fuel_capacity = 0.f;
+  float cargo_capacity = 0.f;
+};
 
 struct ModuleSpec
 {
@@ -25,9 +57,10 @@ struct ModuleSpec
   int power;
   int crew;
   int hp;
-  std::array<int, 3> cost;
+  ConstructionCost cost;
   sf::IntRect sprite;
   int artwork_rotation = 0;
+  ModuleOperation operation;
 };
 
 const std::vector<ModuleSpec>& ModuleCatalog();
@@ -38,8 +71,8 @@ class FortressSystems
  public:
   FortressSystems();
 
-  float& Stock(Supply type) { return stock_[static_cast<std::size_t>(type)]; }
-  [[nodiscard]] float Stock(Supply type) const { return stock_[static_cast<std::size_t>(type)]; }
+  float& Stock(Supply type);
+  [[nodiscard]] float Stock(Supply type) const;
   static constexpr int kResidents = 16;
   static constexpr int kWorkers = 12;
   [[nodiscard]] float CargoMass() const;
@@ -75,7 +108,7 @@ class FortressSystems
   void Tick(const std::vector<const ModuleSpec*>& modules, float shake,
             bool anchored, bool at_water, const std::vector<bool>& accessible);
 
-  std::array<float, static_cast<std::size_t>(Supply::Count)> stock_{};
+  SupplyStock stock_;
   std::vector<ModuleActivity> activity_;
   double elapsed_ = 0;
 };

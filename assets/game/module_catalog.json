@@ -3161,6 +3161,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0.2,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0
+        },
         "label": "diesel_generator",
         "width": 3,
         "height": 3,
@@ -4386,6 +4396,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 200,
+          "cargo_capacity": 0
+        },
         "label": "fuel_tank",
         "width": 2,
         "height": 2,
@@ -5815,6 +5835,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": true,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0.025,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0
+        },
         "label": "smart_farm",
         "width": 4,
         "height": 3,
@@ -8478,6 +8508,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": true,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0
+        },
         "label": "scrap_recycler",
         "width": 3,
         "height": 3,
@@ -11356,6 +11396,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": true,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0
+        },
         "label": "toilet",
         "width": 1,
         "height": 3,
@@ -14880,6 +14930,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": true,
+          "requires_anchor": true,
+          "requires_water_source": true,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0.51,
+          "fuel_capacity": 0,
+          "cargo_capacity": 0
+        },
         "label": "water_purifier",
         "width": 1,
         "height": 2,
@@ -19633,6 +19693,16 @@
         "rotation_deg": 0
       },
       "runtime": {
+        "operation": {
+          "essential_service": false,
+          "requires_anchor": false,
+          "requires_water_source": false,
+          "fuel_per_tick": 0,
+          "food_per_tick": 0,
+          "water_per_tick": 0,
+          "fuel_capacity": 0,
+          "cargo_capacity": 200
+        },
         "label": "hull_cargo_net",
         "width": 3,
         "height": 2,

@@ -130,13 +130,13 @@ void WorldMap::UpdateVisible(sf::Vector2f center, sf::Vector2f view_size)
   first.y = std::max(0, first.y);
   last.y = std::min(kLastChunkRow, last.y);
 
-  for (auto it = nearby_.begin(); it != nearby_.end();)
+  for (auto chunk_entry = nearby_.begin(); chunk_entry != nearby_.end();)
   {
-    const auto [x, y] = it->first;
-    if (x < first.x || x > last.x || y < first.y || y > last.y)
-      it = nearby_.erase(it);
+    const auto [chunk_column, chunk_row] = chunk_entry->first;
+    if (chunk_column < first.x || chunk_column > last.x || chunk_row < first.y || chunk_row > last.y)
+      chunk_entry = nearby_.erase(chunk_entry);
     else
-      ++it;
+      ++chunk_entry;
   }
 
   for (int y = first.y; y <= last.y; ++y)

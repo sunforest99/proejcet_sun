@@ -1,4 +1,5 @@
 #include "FortressMap.h"
+#include "game/data/JsonAsset.h"
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
@@ -7,9 +8,6 @@
 #include <SFML/Graphics/Texture.hpp>
 
 #include <algorithm>
-#include <filesystem>
-#include <fstream>
-#include <iomanip>
 #include <stdexcept>
 #include <array>
 #include <cmath>
@@ -46,36 +44,46 @@ const std::vector<FortressMap>& FortressMap::Examples()
 {
   static const auto examples = []
   {
-    std::ifstream input(std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "example_builds.txt");
+    const JsonAsset source(std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "example_builds.json", 1);
+    const auto& root = source.Root();
+    const auto& grid = source.Object(root, "grid");
+    if (source.Integer(grid, "cell_size_px") != TileGrid::kTileSize ||
+        source.Integer(grid, "first_deck_y") != 0 || source.String(grid, "coordinates") != "y_up")
+      source.Fail("unsupported grid coordinates");
+
     std::vector<FortressMap> maps;
-    std::string id;
-    std::string name;
-    float mass = 0.f;
-    int residents = 0;
-    int deck_count = 0;
-    int module_count = 0;
-    while (input >> id >> std::quoted(name) >> mass >> residents >> deck_count >> module_count)
+    for (const auto& build : source.Array(root, "builds"))
     {
-      if (deck_count < 1 || deck_count > 12 || module_count < 0 || module_count > 512)
-        throw std::runtime_error("Invalid example build: " + id);
-      std::vector<sf::Vector2i> decks(deck_count);
-      for (auto& deck : decks)
-        if (!(input >> deck.x >> deck.y) || deck.x < 0 || deck.y <= deck.x)
-          throw std::runtime_error("Invalid deck in " + id);
+      const auto id = source.String(build, "id");
+      const auto& deck_data = source.Array(build, "decks");
+      const auto& modules = source.Array(build, "modules");
+      if (deck_data.empty() || deck_data.size() > 12 || modules.size() > 512)
+        source.Fail("invalid example build: " + id);
+      const int deck_count = static_cast<int>(deck_data.size());
+      std::vector<sf::Vector2i> decks;
+      for (const auto& definition : deck_data)
+      {
+        const sf::Vector2i deck{source.Integer(definition, "left"),
+                                source.Integer(definition, "right_exclusive")};
+        if (source.Integer(definition, "level") != static_cast<int>(decks.size()) ||
+            deck.x < 0 || deck.y <= deck.x || deck.y > 512)
+          source.Fail("invalid deck in " + id);
+        decks.push_back(deck);
+      }
 
       FortressMap map(decks);
-      map.name_ = id.substr(0, 3) + "  " + name;
-      map.reference_mass_ = mass;
-      map.residents_ = residents;
-      for (int i = 0; i < module_count; ++i)
+      map.name_ = id.substr(0, 3) + "  " + source.String(build, "name");
+      map.reference_mass_ = source.Number(build, "reference_mass_t");
+      map.residents_ = source.Integer(build, "residents");
+      for (const auto& module : modules)
       {
-        std::string module_id;
-        sf::Vector2i cell;
-        bool flip = false;
-        if (!(input >> module_id >> cell.x >> cell.y >> flip))
-          throw std::runtime_error("Invalid module in " + id);
+        const auto module_id = source.String(module, "module_id");
+        sf::Vector2i cell{source.Integer(module, "x"), source.Integer(module, "y")};
+        const bool flip = source.Boolean(module, "flip_x");
+        if (cell.x < -512 || cell.x > 512 || cell.y < -512 || cell.y > 512)
+          source.Fail("module coordinates out of range in " + id);
         const auto& spec = ModuleById(module_id);
-              // Reference builds use y-up coordinates with the first deck at y=0.
+        // Reference builds use y-up coordinates with the first deck at y=0.
         cell = {cell.x + 1, deck_count * 4 - cell.y - spec.size.y + 1};
         map.Install(spec, cell, flip);
         if (spec.mount == Mount::Interior && spec.size.y > 3)
@@ -86,21 +94,21 @@ const std::vector<FortressMap>& FortressMap::Examples()
       map.reference_hull_blocks_ = map.HullBlocks();
       maps.push_back(std::move(map));
     }
-    if (!input.eof() || maps.size() != 8) throw std::runtime_error("Expected eight example builds");
+    if (maps.size() != 8) source.Fail("expected eight example builds");
     return maps;
   }();
   return examples;
 }
 
 FortressMap::FortressMap(const std::vector<sf::Vector2i>& decks)
-    : grid_({std::max_element(decks.begin(), decks.end(), [](auto a, auto b)
-                { return a.y < b.y; })->y + 2, static_cast<int>(decks.size()) * 4 + 3}),
+    : grid_({std::max_element(decks.begin(), decks.end(), [](auto left_deck, auto right_deck)
+                { return left_deck.y < right_deck.y; })->y + 2, static_cast<int>(decks.size()) * 4 + 3}),
       decks_(decks)
 {
-  for (std::size_t i = 0; i < decks_.size(); ++i)
+  for (std::size_t deck_index = 0; deck_index < decks_.size(); ++deck_index)
   {
-    const auto deck = decks_[i];
-    const int floor = (static_cast<int>(decks_.size()) - static_cast<int>(i)) * 4;
+    const auto deck = decks_[deck_index];
+    const int floor = (static_cast<int>(decks_.size()) - static_cast<int>(deck_index)) * 4;
     for (int x = deck.x; x <= deck.y + 1; ++x)
     {
       grid_.Set({x, floor}, Tile::Hull);
@@ -132,10 +140,10 @@ TileGrid FortressMap::AccessMap(const TileGrid& hull) const
 {
   TileGrid visited(Size());
   if (decks_.empty()) return visited;
-  const auto IsWalkable = [&](sf::Vector2i p)
+  const auto IsWalkable = [&](sf::Vector2i cell)
   {
-    return InRoom(p) && hull.Get(p) != Tile::Hull &&
-           hull.Get({p.x, (p.y / 4 + 1) * 4}) == Tile::Hull;
+    return InRoom(cell) && hull.Get(cell) != Tile::Hull &&
+           hull.Get({cell.x, (cell.y / 4 + 1) * 4}) == Tile::Hull;
   };
 
   std::vector<sf::Vector2i> pending;
@@ -157,9 +165,9 @@ TileGrid FortressMap::AccessMap(const TileGrid& hull) const
     passages.push_back({module.cell, landing - sf::Vector2i(0, 1)});
   }
 
-  for (std::size_t i = 0; i < pending.size(); ++i)
+  for (std::size_t pending_index = 0; pending_index < pending.size(); ++pending_index)
   {
-    const auto cell = pending[i];
+    const auto cell = pending[pending_index];
     for (auto offset : kNeighbors) Visit(cell + offset);
     for (const auto& passage : passages)
     {
@@ -235,14 +243,14 @@ void FortressMap::AddDeck()
 
 namespace
 {
-bool SharesFace(sf::IntRect a, sf::IntRect b)
+bool SharesFace(sf::IntRect first_area, sf::IntRect second_area)
 {
-  const auto ae = a.position + a.size;
-  const auto be = b.position + b.size;
-  return ((ae.x == b.position.x || be.x == a.position.x) &&
-          std::max(a.position.y, b.position.y) < std::min(ae.y, be.y)) ||
-         ((ae.y == b.position.y || be.y == a.position.y) &&
-          std::max(a.position.x, b.position.x) < std::min(ae.x, be.x));
+  const auto first_end = first_area.position + first_area.size;
+  const auto second_end = second_area.position + second_area.size;
+  return ((first_end.x == second_area.position.x || second_end.x == first_area.position.x) &&
+          std::max(first_area.position.y, second_area.position.y) < std::min(first_end.y, second_end.y)) ||
+         ((first_end.y == second_area.position.y || second_end.y == first_area.position.y) &&
+          std::max(first_area.position.x, second_area.position.x) < std::min(first_end.x, second_end.x));
 }
 }  // namespace
 
@@ -272,26 +280,26 @@ std::vector<bool> FortressMap::ConnectedConstruction(
   std::vector<sf::IntRect> areas;
   for (const auto& module : modules_) areas.emplace_back(module.cell, module.spec->size);
   for (auto block : extension_blocks_) areas.emplace_back(block, sf::Vector2i(1, 1));
-  const auto Ignored = [&](std::size_t i)
+  const auto Ignored = [&](std::size_t area_index)
   {
-    return ignored_module == i || (i >= modules_.size() && ignored_block == areas[i].position);
+    return ignored_module == area_index || (area_index >= modules_.size() && ignored_block == areas[area_index].position);
   };
 
   std::vector<bool> connected(areas.size());
   std::vector<std::size_t> queue;
-  for (std::size_t i = 0; i < areas.size(); ++i)
-    if (!Ignored(i) && HasCoreContact(areas[i], ignored_block))
+  for (std::size_t area_index = 0; area_index < areas.size(); ++area_index)
+    if (!Ignored(area_index) && HasCoreContact(areas[area_index], ignored_block))
     {
-      connected[i] = true;
-      queue.push_back(i);
+      connected[area_index] = true;
+      queue.push_back(area_index);
     }
 
-  for (std::size_t i = 0; i < queue.size(); ++i)
-    for (std::size_t next = 0; next < areas.size(); ++next)
-      if (!connected[next] && !Ignored(next) && SharesFace(areas[queue[i]], areas[next]))
+  for (std::size_t queue_index = 0; queue_index < queue.size(); ++queue_index)
+    for (std::size_t neighbor_index = 0; neighbor_index < areas.size(); ++neighbor_index)
+      if (!connected[neighbor_index] && !Ignored(neighbor_index) && SharesFace(areas[queue[queue_index]], areas[neighbor_index]))
       {
-        connected[next] = true;
-        queue.push_back(next);
+        connected[neighbor_index] = true;
+        queue.push_back(neighbor_index);
       }
   return connected;
 }
@@ -301,11 +309,11 @@ bool FortressMap::WouldDetach(std::optional<std::size_t> module,
 {
   const auto before = ConnectedConstruction();
   const auto after = ConnectedConstruction(module, block);
-  for (std::size_t i = 0; i < before.size(); ++i)
+  for (std::size_t area_index = 0; area_index < before.size(); ++area_index)
   {
-    if (module == i || (i >= modules_.size() && block == extension_blocks_[i - modules_.size()]))
+    if (module == area_index || (area_index >= modules_.size() && block == extension_blocks_[area_index - modules_.size()]))
       continue;
-    if (before[i] && !after[i]) return true;
+    if (before[area_index] && !after[area_index]) return true;
   }
   return false;
 }
@@ -314,10 +322,10 @@ bool FortressMap::HasAttachment(sf::IntRect area) const
 {
   if (HasCoreContact(area, {})) return true;
   const auto attached = ConnectedConstruction();
-  for (std::size_t i = 0; i < modules_.size(); ++i)
-    if (attached[i] && SharesFace(area, {modules_[i].cell, modules_[i].spec->size})) return true;
-  for (std::size_t i = 0; i < extension_blocks_.size(); ++i)
-    if (attached[modules_.size() + i] && SharesFace(area, {extension_blocks_[i], {1, 1}})) return true;
+  for (std::size_t module_index = 0; module_index < modules_.size(); ++module_index)
+    if (attached[module_index] && SharesFace(area, {modules_[module_index].cell, modules_[module_index].spec->size})) return true;
+  for (std::size_t block_index = 0; block_index < extension_blocks_.size(); ++block_index)
+    if (attached[modules_.size() + block_index] && SharesFace(area, {extension_blocks_[block_index], {1, 1}})) return true;
   return false;
 }
 
@@ -331,10 +339,10 @@ bool FortressMap::HullConnected(const TileGrid& grid) const
 
   TileGrid visited(size);
   visited.Set(pending.front(), Tile::Hull);
-  for (std::size_t i = 0; i < pending.size(); ++i)
+  for (std::size_t pending_index = 0; pending_index < pending.size(); ++pending_index)
     for (auto offset : kNeighbors)
     {
-      const auto neighbor = pending[i] + offset;
+      const auto neighbor = pending[pending_index] + offset;
       if (grid.Get(neighbor) != Tile::Hull || visited.Get(neighbor) == Tile::Hull) continue;
       visited.Set(neighbor, Tile::Hull);
       pending.push_back(neighbor);
@@ -514,8 +522,8 @@ void FortressMap::Install(const ModuleSpec& spec, sf::Vector2i cell, bool flip)
 
 std::optional<std::size_t> FortressMap::ModuleIndexAt(sf::Vector2i cell) const
 {
-  for (std::size_t i = 0; i < modules_.size(); ++i)
-    if (sf::IntRect(modules_[i].cell, modules_[i].spec->size).contains(cell)) return i;
+  for (std::size_t module_index = 0; module_index < modules_.size(); ++module_index)
+    if (sf::IntRect(modules_[module_index].cell, modules_[module_index].spec->size).contains(cell)) return module_index;
   return std::nullopt;
 }
 
@@ -530,9 +538,9 @@ bool FortressMap::Remove(sf::Vector2i cell)
     const int upper = DeckCount() - (module.cell.y - 1) / 4;
     if (upper < DeckCount() && !DeckReachable(upper))
     {
-      const bool blocks_access = std::any_of(modules_.begin(), modules_.end(), [&](const auto& m)
+      const bool blocks_access = std::any_of(modules_.begin(), modules_.end(), [&](const auto& installed_module)
       {
-        return InRoom(m.cell) && m.cell.y < module.cell.y - 1;
+        return InRoom(installed_module.cell) && installed_module.cell.y < module.cell.y - 1;
       });
       if (blocks_access)
       {
@@ -548,9 +556,9 @@ bool FortressMap::Remove(sf::Vector2i cell)
 
 bool FortressMap::Has(std::string_view id) const
 {
-  return std::any_of(modules_.begin(), modules_.end(), [&](const auto& m)
+  return std::any_of(modules_.begin(), modules_.end(), [&](const auto& installed_module)
   {
-    return m.hp > 0 && m.spec->id == id;
+    return installed_module.hp > 0 && installed_module.spec->id == id;
   });
 }
 
@@ -558,7 +566,7 @@ std::vector<const ModuleSpec*> FortressMap::Specs() const
 {
   std::vector<const ModuleSpec*> specs;
   specs.reserve(modules_.size());
-  for (const auto& m : modules_) if (m.hp > 0) specs.push_back(m.spec);
+  for (const auto& installed_module : modules_) if (installed_module.hp > 0) specs.push_back(installed_module.spec);
   return specs;
 }
 

@@ -36,11 +36,16 @@ class Fortress
     Fixed
   };
 
-  enum class Drive { Default, Quadruped, Wheels };
+  enum class Drive
+  {
+    Default,
+    Quadruped,
+    Wheels
+  };
 
   explicit Fortress(sf::Vector2f position, float fuel = 20.f,
-                    FuelMode fuel_mode = FuelMode::Consume, FortressMap map = {},
-                    Drive drive = Drive::Default);
+                    FuelMode fuel_mode = FuelMode::Consume,
+                    FortressMap map = {}, Drive drive = Drive::Default);
 
   void Update(const WorldMap& world, float drive, float delta_seconds);
   void ToggleAnchor();
@@ -52,9 +57,15 @@ class Fortress
   {
     return transform_.getPosition();
   }
-  [[nodiscard]] sf::Vector2f Size() const { return TileGrid::TileToWorld(map_.Size()); }
+  [[nodiscard]] sf::Vector2f Size() const
+  {
+    return TileGrid::TileToWorld(map_.Size());
+  }
   void CollectSupplies(WorldMap& world);
-  [[nodiscard]] int Scrap() const { return static_cast<int>(systems_.Stock(Supply::Scrap)); }
+  [[nodiscard]] int Scrap() const
+  {
+    return static_cast<int>(systems_.Stock(Supply::Scrap));
+  }
   [[nodiscard]] std::optional<sf::Vector2f> TerrainSupportFoot() const;
   [[nodiscard]] State Mode() const { return state_; }
   [[nodiscard]] bool IsGrounded() const { return grounded_; }
@@ -71,13 +82,16 @@ class Fortress
   [[nodiscard]] float Shake() const { return shake_; }
   [[nodiscard]] float BuildSeconds() const { return build_job_.remaining; }
   [[nodiscard]] sf::Transform LocalPose() const;
-  [[nodiscard]] std::string_view BuildIssue(const ModuleSpec& spec, sf::Vector2i cell) const;
+  [[nodiscard]] std::string_view BuildIssue(const ModuleSpec& spec,
+                                            sf::Vector2i cell) const;
   std::string_view Build(const ModuleSpec& spec, sf::Vector2i cell);
   std::string_view RemoveModule(sf::Vector2i cell);
   std::string_view AddDeck();
-  [[nodiscard]] std::string_view PlatformIssue(sf::Vector2i first, sf::Vector2i last) const;
+  [[nodiscard]] std::string_view PlatformIssue(sf::Vector2i first,
+                                               sf::Vector2i last) const;
   std::string_view BuildPlatform(sf::Vector2i first, sf::Vector2i last);
-  [[nodiscard]] std::string_view HullEditIssue(sf::Vector2i cell, bool place) const;
+  [[nodiscard]] std::string_view HullEditIssue(sf::Vector2i cell,
+                                               bool place) const;
   std::string_view EditHull(sf::Vector2i cell, bool place);
   bool DamageHull(sf::Vector2i cell);
   void DebugRefill();
@@ -141,7 +155,8 @@ class Fortress
   void CollectNearby(WorldMap& world, bool scrap_only);
   bool axles_installed_ = false;
   void RefreshModules();
-  std::string_view PlanPlatform(FortressMap& plan, sf::Vector2i first, sf::Vector2i last) const;
+  std::string_view PlanPlatform(FortressMap& plan, sf::Vector2i first,
+                                sf::Vector2i last) const;
   bool FinishBuild();
   float tilt_ = 0.f;
   float pose_lift_ = 0.f;

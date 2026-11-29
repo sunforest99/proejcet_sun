@@ -1,0 +1,72 @@
+language: "ko-KR"
+
+tone_instructions: "~해요/~할 것 같아요/~인 걸까요? 같은 해요체로 다정하고 친절하게 적되, 평가 톤('좋은 코드네요')은 피해요. '절대/반드시/박다' 같은 단정·자극어 X — '추가/반영/완곡 표현'으로. 완충어('살짝/좀/마음에 걸려요')를 섞고, 평서/질문/제안형도 섞어요. 느낌표 '!'는 1~2개, '...!'는 최대 1개. 이모지는 사용하지 않아요."
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  review_details: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "develop"
+
+chat:
+  auto_reply: true
+
+pre_merge_checks:
+  title:
+    mode: warning
+    requirements: |
+      PR 제목은 비개발자를 포함한 동료들이 제품의 변화를 이해할 수 있도록 메이커/사용자 관점으로 작성해주세요. 엔지니어링 피쳐(리팩토링, 인프라, 빌드 등)는 그대로 엔지니어링 표현으로 적어도 괜찮아요.
+  issue_assessment:
+    mode: warning
+  # 이 레포는 주석을 최소화하는 컨벤션(CLAUDE.md: "Do not write comments except for React hooks and util functions")이라 off.
+  docstring_coverage:
+    mode: off
+  # PR 설명은 필수 항목이 아니라 PR-by-PR로 판단해서 쓰는 팀 컨벤션이라 off.
+  description:
+    mode: off
+  # 하나의 PR이 여러 관련 변경을 묶는 게 흔한 방식이라 off.
+  out_of_scope_changes:
+    mode: off
+  custom_checks:
+    - name: "폴더명은 PascalCase 로 작성한다."
+      mode: warning
+      instructions: |
+        /Assets/ 하위에 생성되는 폴더는 무조건 PascalCase 로 작성해요. 파일명은 상관없어요.
+    - name: "project-a 명명은 사용하지 않는다."
+      mode: warning
+      instructions: |
+        project-a 는 아직 게임 이름이 정해지지 않아 임시로 사용하고 있는 이름으로, 개발중에 해당 이름을 이용한 값은 생성하지 않아요.
+
+suggested_labels: true
+auto_apply_labels: true
+labeling_instructions:
+  - label: "new-scene"
+    instructions: "Assets/Scenes/ 하위에 신규 .scene 파일이 추가된 경우에만 적용해요. 기존 파일 수정만 있을 때는 적용하지 않아요."
+
+knowledge_base:
+  # 이전 리뷰에서 학습한 패턴 활용 (우리 레포 한정)
+  learnings:
+    scope: local
+  # 우리 팀 가이드 문서를 리뷰 컨텍스트로 활용
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - ".agents/AGENTS.md"
+      - ".agents/instructions.md"
+      - ".agents/instructions/**/*.md"
+      - ".agents/skills/**/*.md"
+
+# GitHub 이슈 컨텍스트
+issues:
+  scope: auto
+
+# 과거 PR 컨텍스트
+pull_requests:
+  scope: auto

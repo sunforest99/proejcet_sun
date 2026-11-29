@@ -82,8 +82,8 @@ void Fortress::RefreshModules()
   installed_specs_ = map_.Specs();
   accessible_modules_.clear();
   accessible_modules_.reserve(installed_specs_.size());
-  for (std::size_t i = 0; i < installed_specs_.size(); ++i)
-    accessible_modules_.push_back(map_.ModuleReachable(i));
+  for (std::size_t module_index = 0; module_index < installed_specs_.size(); ++module_index)
+    accessible_modules_.push_back(map_.ModuleReachable(module_index));
   dry_mass_ = map_.DryMass();
   blade_installed_ = map_.Has("dozer_plow");
   axles_installed_ = map_.Has("wheel_axle");
@@ -114,9 +114,9 @@ void Fortress::AdvanceOperations(float seconds, WorldMap* world)
   systems_.Advance(seconds, installed_specs_, shake_, CanRepair(), at_water, accessible_modules_);
   bool recycler_running = false;
   if (world && CanRepair())
-    for (std::size_t i = 0; i < installed_specs_.size(); ++i)
-      recycler_running |= installed_specs_[i]->id == "scrap_recycler" &&
-                          systems_.Activity(i) == ModuleActivity::Running;
+    for (std::size_t module_index = 0; module_index < installed_specs_.size(); ++module_index)
+      recycler_running |= installed_specs_[module_index]->id == "scrap_recycler" &&
+                          systems_.Activity(module_index) == ModuleActivity::Running;
 
   recycler_seconds_ = recycler_running ? recycler_seconds_ + seconds : 0.f;
   while (world && recycler_seconds_ >= 10.f)
@@ -136,9 +136,9 @@ bool Fortress::FinishBuild()
     map_.Install(spec, build_job_.cell);
   else
   {
-    systems_.Stock(Supply::Scrap) += spec.cost[0];
-    systems_.Stock(Supply::Metal) += spec.cost[1];
-    systems_.Stock(Supply::Parts) += spec.cost[2];
+    systems_.Stock(Supply::Scrap) += spec.cost.scrap;
+    systems_.Stock(Supply::Metal) += spec.cost.metal;
+    systems_.Stock(Supply::Parts) += spec.cost.parts;
   }
   build_job_ = {};
   RefreshModules();
@@ -147,9 +147,9 @@ bool Fortress::FinishBuild()
 
 void Fortress::DebugRefill()
 {
-  for (std::size_t i = 0; i < static_cast<std::size_t>(Supply::Count); ++i)
+  for (std::size_t supply_index = 0; supply_index < static_cast<std::size_t>(Supply::Count); ++supply_index)
   {
-    const auto supply = static_cast<Supply>(i);
+    const auto supply = static_cast<Supply>(supply_index);
     systems_.Stock(supply) = std::max(systems_.Stock(supply), 500.f);
   }
   if (fuel_mode_ == FuelMode::Fixed) systems_.Stock(Supply::Fuel) = 100.f;
@@ -376,31 +376,31 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
   };
   const float old_floor = Ground(before.x);
   const bool on_ground = std::abs(bottom - old_floor) <= kContactTolerance;
-  const float dx = velocity_.x * step;
-  float x = before.x + dx;
-  float floor = Ground(x);
+  const float horizontal_travel = velocity_.x * step;
+  float next_x = before.x + horizontal_travel;
+  float floor = Ground(next_x);
 
   // Continuous slopes follow horizontal travel. Four-legged units can also step up a short curb.
-  const float allowed_rise = std::abs(dx);
+  const float allowed_rise = std::abs(horizontal_travel);
   const float rise = bottom - floor;
-  const bool mounts_curb = (walking || blade_installed_) && dx != 0.f && on_ground &&
+  const bool mounts_curb = (walking || blade_installed_) && horizontal_travel != 0.f && on_ground &&
                            rise > allowed_rise + kContactTolerance &&
                            rise <= 2.f * kTile + kContactTolerance;
   rubble_blocked_ = drive_ == Drive::Wheels && !blade_installed_ &&
-      ((dx > 0.f && world.RubbleBetween(before.x + Size().x, x + Size().x)) ||
-       (dx < 0.f && world.RubbleBetween(x, before.x)));
-  blocked_ = rubble_blocked_ || (dx != 0.f && rise > allowed_rise + kContactTolerance && !mounts_curb);
+      ((horizontal_travel > 0.f && world.RubbleBetween(before.x + Size().x, next_x + Size().x)) ||
+       (horizontal_travel < 0.f && world.RubbleBetween(next_x, before.x)));
+  blocked_ = rubble_blocked_ || (horizontal_travel != 0.f && rise > allowed_rise + kContactTolerance && !mounts_curb);
   if (blocked_)
   {
-    const float front = dx > 0.f ? x + Size().x : x;
-    x = dx > 0.f ? std::floor(front / kTile) * kTile - Size().x
+    const float front = horizontal_travel > 0.f ? next_x + Size().x : next_x;
+    next_x = horizontal_travel > 0.f ? std::floor(front / kTile) * kTile - Size().x
                  : std::ceil(front / kTile) * kTile;
-    x = std::clamp(x, std::min(before.x, before.x + dx),
-                   std::max(before.x, before.x + dx));
-    floor = Ground(x);
+    next_x = std::clamp(next_x, std::min(before.x, before.x + horizontal_travel),
+                   std::max(before.x, before.x + horizontal_travel));
+    floor = Ground(next_x);
     if (rubble_blocked_ || bottom - floor > allowed_rise + kContactTolerance)
     {
-      x = before.x;
+      next_x = before.x;
       floor = old_floor;
     }
     velocity_.x = 0.f;
@@ -409,16 +409,16 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
   velocity_.y += kGravity * step;
   const bool follows_surface =
       on_ground &&
-      std::abs(floor - old_floor) <= std::abs(dx) + kContactTolerance;
+      std::abs(floor - old_floor) <= std::abs(horizontal_travel) + kContactTolerance;
   const float next_bottom =
       follows_surface || mounts_curb ? floor : std::min(floor, bottom + velocity_.y * step);
   grounded_ = next_bottom == floor;
   if (grounded_) velocity_.y = 0.f;
-  transform_.setPosition({x, next_bottom - Size().y});
+  transform_.setPosition({next_x, next_bottom - Size().y});
 
   if (fuel_mode_ == FuelMode::Consume)
   {
-    fuel = std::max(0.f, fuel - std::abs(x - before.x) / kPixelsPerFuel);
+    fuel = std::max(0.f, fuel - std::abs(next_x - before.x) / kPixelsPerFuel);
     if (fuel < kFuelEpsilon) fuel = 0.f;
   }
   shake_ = std::abs(velocity_.x) / (7.9f * kPixelsPerSecondPerKmh) *
@@ -503,10 +503,10 @@ void Fortress::UpdateWalkingPose(const WorldMap& world, float step)
 
   if (!legs_initialized_ || !grounded_)
   {
-    for (int i = 0; i < static_cast<int>(legs_.size()); ++i)
+    for (int leg_index = 0; leg_index < static_cast<int>(legs_.size()); ++leg_index)
     {
-      legs_[i].foot = GroundFoot(HipX(i));
-      if (!grounded_) legs_[i].foot.y = std::min(legs_[i].foot.y, bottom);
+      legs_[leg_index].foot = GroundFoot(HipX(leg_index));
+      if (!grounded_) legs_[leg_index].foot.y = std::min(legs_[leg_index].foot.y, bottom);
     }
     walking_body_y_ = bottom - kWalkingLift;
     legs_initialized_ = grounded_;
@@ -516,12 +516,12 @@ void Fortress::UpdateWalkingPose(const WorldMap& world, float step)
   if (grounded_ && swing_leg_ < 0)
   {
     float farthest = 19.f;
-    for (int i = 0; i < static_cast<int>(legs_.size()); ++i)
+    for (int leg_index = 0; leg_index < static_cast<int>(legs_.size()); ++leg_index)
     {
-      const float error = std::abs(HipX(i) - legs_[i].foot.x);
+      const float error = std::abs(HipX(leg_index) - legs_[leg_index].foot.x);
       if (error <= farthest) continue;
       farthest = error;
-      swing_leg_ = i;
+      swing_leg_ = leg_index;
     }
     if (swing_leg_ >= 0)
     {
@@ -536,11 +536,11 @@ void Fortress::UpdateWalkingPose(const WorldMap& world, float step)
   {
     auto& leg = legs_[swing_leg_];
     swing_progress_ = std::min(1.f, swing_progress_ + step / 0.16f);
-    const float t = swing_progress_;
-    leg.foot = leg.start + (leg.goal - leg.start) * (t * t * (3.f - 2.f * t));
-    leg.foot.y = std::min(leg.foot.y - 22.f * 4.f * t * (1.f - t),
+    const float progress = swing_progress_;
+    leg.foot = leg.start + (leg.goal - leg.start) * (progress * progress * (3.f - 2.f * progress));
+    leg.foot.y = std::min(leg.foot.y - 22.f * 4.f * progress * (1.f - progress),
                           FootHeight(world, leg.foot.x));
-    if (t == 1.f) swing_leg_ = -1;
+    if (progress == 1.f) swing_leg_ = -1;
   }
 
   const float rear = (legs_[0].foot.y + legs_[1].foot.y) / 2.f;
@@ -576,13 +576,13 @@ void Fortress::DrawLegs(sf::RenderTarget& target) const
     target.draw(segment);
   };
 
-  for (std::size_t i = 0; i < legs_.size(); ++i)
+  for (std::size_t leg_index = 0; leg_index < legs_.size(); ++leg_index)
   {
     const auto hip = pose.transformPoint(
-        position + sf::Vector2f(size.x * kHipPositions[i], size.y - kTile - 4.f));
-    const auto foot = legs_initialized_ || legs_[i].foot != sf::Vector2f{}
-        ? legs_[i].foot
-        : position + sf::Vector2f(size.x * kHipPositions[i], size.y);
+        position + sf::Vector2f(size.x * kHipPositions[leg_index], size.y - kTile - 4.f));
+    const auto foot = legs_initialized_ || legs_[leg_index].foot != sf::Vector2f{}
+        ? legs_[leg_index].foot
+        : position + sf::Vector2f(size.x * kHipPositions[leg_index], size.y);
     const auto ankle = foot - sf::Vector2f(0.f, 7.f);
     const auto reach = ankle - hip;
     const float length = reach.length();
@@ -591,7 +591,7 @@ void Fortress::DrawLegs(sf::RenderTarget& target) const
                                                length * length / 4.f));
     const auto perpendicular = length > 0.01f
         ? sf::Vector2f(reach.y, -reach.x) / length : sf::Vector2f(1.f, 0.f);
-    const auto knee = (hip + ankle) / 2.f + perpendicular * (i < 2 ? -bend : bend);
+    const auto knee = (hip + ankle) / 2.f + perpendicular * (leg_index < 2 ? -bend : bend);
     DrawSegment(hip, knee, 16.f, sf::Color(85, 105, 117));
     DrawSegment(knee, ankle, 10.f, sf::Color(120, 143, 154));
     DrawSegment({foot.x - kFootHalfWidth, foot.y - 3.f},

@@ -4,20 +4,19 @@
 
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/System/Vector2.hpp>
-
 #include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "TileGrid.h"
 #include "FortressSystems.h"
+#include "TileGrid.h"
 
 namespace sf
 {
 class RenderTarget;
 class Texture;
-}
+}  // namespace sf
 
 namespace game
 {
@@ -61,14 +60,19 @@ class FortressMap
   [[nodiscard]] const std::string& Name() const { return name_; }
   [[nodiscard]] float ReferenceMass() const { return reference_mass_; }
   [[nodiscard]] int Residents() const { return residents_; }
-  [[nodiscard]] int DeckCount() const { return static_cast<int>(decks_.size()); }
+  [[nodiscard]] int DeckCount() const
+  {
+    return static_cast<int>(decks_.size());
+  }
   [[nodiscard]] int CabinWidth() const { return Size().x - 2; }
   [[nodiscard]] sf::Vector2i Size() const { return grid_.Size(); }
   [[nodiscard]] const TileGrid& Grid() const { return grid_; }
-  [[nodiscard]] std::string_view PlacementIssue(const ModuleSpec& spec, sf::Vector2i cell) const;
+  [[nodiscard]] std::string_view PlacementIssue(const ModuleSpec& spec,
+                                                sf::Vector2i cell) const;
   void Install(const ModuleSpec& spec, sf::Vector2i cell, bool flip = false);
   bool Remove(sf::Vector2i cell);
-  [[nodiscard]] std::optional<std::size_t> ModuleIndexAt(sf::Vector2i cell) const;
+  [[nodiscard]] std::optional<std::size_t> ModuleIndexAt(
+      sf::Vector2i cell) const;
   [[nodiscard]] bool Has(std::string_view id) const;
   [[nodiscard]] std::vector<const ModuleSpec*> Specs() const;
   [[nodiscard]] float DryMass() const;
@@ -77,13 +81,15 @@ class FortressMap
   [[nodiscard]] bool ModuleReachable(std::size_t index) const;
   [[nodiscard]] std::string_view DeckAdditionIssue() const;
   void AddDeck();
-  [[nodiscard]] std::string_view HullEditIssue(sf::Vector2i cell, bool place) const;
+  [[nodiscard]] std::string_view HullEditIssue(sf::Vector2i cell,
+                                               bool place) const;
   void EditHull(sf::Vector2i cell, bool place);
   std::string_view PlacePlatform(sf::Vector2i first, sf::Vector2i last);
   bool DamageHull(sf::Vector2i cell);
   int RestoreBreaches();
   [[nodiscard]] bool IsBreach(sf::Vector2i cell) const;
-  void Draw(sf::RenderTarget& target, sf::RenderStates states, const FortressArt& art, bool show_axles = false) const;
+  void Draw(sf::RenderTarget& target, sf::RenderStates states,
+            const FortressArt& art, bool show_axles = false) const;
 
  private:
   explicit FortressMap(const std::vector<sf::Vector2i>& decks);
@@ -91,9 +97,11 @@ class FortressMap
   [[nodiscard]] TileGrid AccessMap(const TileGrid& hull) const;
   [[nodiscard]] bool HullConnected(const TileGrid& grid) const;
   [[nodiscard]] bool SupportsModule(sf::Vector2i cell) const;
-  [[nodiscard]] bool HasCoreContact(sf::IntRect area, std::optional<sf::Vector2i> ignored) const;
+  [[nodiscard]] bool HasCoreContact(sf::IntRect area,
+                                    std::optional<sf::Vector2i> ignored) const;
   [[nodiscard]] std::vector<bool> ConnectedConstruction(
-      std::optional<std::size_t> ignored_module = {}, std::optional<sf::Vector2i> ignored_block = {}) const;
+      std::optional<std::size_t> ignored_module = {},
+      std::optional<sf::Vector2i> ignored_block = {}) const;
   [[nodiscard]] bool WouldDetach(std::optional<std::size_t> module,
                                  std::optional<sf::Vector2i> block) const;
   [[nodiscard]] bool HasAttachment(sf::IntRect area) const;
