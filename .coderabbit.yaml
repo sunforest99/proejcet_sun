@@ -51,8 +51,10 @@ knowledge_base:
   code_guidelines:
     enabled: true
     filePatterns:
-      - ".agents/AGENTS.md"
-      - ".agents/instructions.md"
+      - files: ".agents/AGENTS.md"
+        applyTo: "**"
+      - files: ".agents/instructions.md"
+        applyTo: "**"
       - ".agents/instructions/**/*.md"
       - ".agents/skills/**/*.md"
 

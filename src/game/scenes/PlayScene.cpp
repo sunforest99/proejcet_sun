@@ -361,7 +361,7 @@ bool PlayScene::HandleDebugKey(sf::Keyboard::Scancode key)
 std::optional<sf::Vector2i> PlayScene::BuildCell(sf::Vector2i pixel) const
 {
   const auto ui = framework::UICamera::MapPixel(game_.Window(), view_size_, pixel, !fractional_zoom_for_tests_);
-  if (!ui || MiniMapContains(view_size_, *ui) || drive_hud_.getGlobalBounds().contains(*ui))
+  if (!ui || MiniMapContains(view_size_, *ui))
     return std::nullopt;
   if (showing_operations_ && OperationsPanelBounds().contains(*ui)) return std::nullopt;
   const auto world = camera_center_ + (*ui - view_size_ / 2.f) / camera_zoom_;
@@ -433,7 +433,10 @@ void PlayScene::SetCameraCenter(sf::Vector2f center)
   const auto view_size = view_size_ / camera_zoom_;
   const auto half_view = view_size / 2.f;
   const float fortress_bottom = fortress_.Position().y + fortress_.Size().y;
-  const float top_limit = fractional_zoom_for_tests_ ? half_view.y : fortress_bottom - half_view.y;
+  constexpr float kRoofConstructionMargin = 2.f * TileGrid::kTileSize;
+  const float roof_construction_top = fortress_bottom - fortress_.Size().y - kRoofConstructionMargin;
+  const float top_limit = fractional_zoom_for_tests_ ? half_view.y
+      : std::min(fortress_bottom - half_view.y, roof_construction_top + half_view.y);
   const float bottom_limit = kWorldHeight - half_view.y;
   camera_center_ = {
       center.x, std::clamp(center.y, std::min(top_limit, bottom_limit), bottom_limit)};

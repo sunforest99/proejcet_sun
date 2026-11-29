@@ -1150,6 +1150,16 @@ void TestScene::RunChecks(framework::Game& game)
   const auto& sky_view = growth_target.getView();
   Require(sky_view.getCenter().y + sky_view.getSize().y / 2.f == ground.y,
           "upward pan aligns the bottom of the view with the fortress ground line");
+  growth_preview.OnEvent(sf::Event::MouseWheelScrolled{sf::Mouse::Wheel::Vertical, 1.f, {}});
+  growth_preview.Update(1.f);
+  growth_preview.Draw(growth_target);
+  const auto& zoomed_sky_view = growth_target.getView();
+  const float roof_row = ground.y - TileGrid::TileToWorld(starter.Size()).y -
+                         2.f * TileGrid::kTileSize;
+  const float view_top = zoomed_sky_view.getCenter().y - zoomed_sky_view.getSize().y / 2.f;
+  Require(view_top <= roof_row &&
+              view_top + zoomed_sky_view.getSize().y >= roof_row + TileGrid::kTileSize,
+          "maximum zoom keeps the entire second row above the fortress roof in view");
   input.HandleEvent(MakeKeyEvent<sf::Event::KeyReleased>(Key::Up));
   input.BeginFrame();
   growth_preview.OnEvent(MakeKeyEvent<sf::Event::KeyPressed>(Key::V));
