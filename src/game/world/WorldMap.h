@@ -15,6 +15,7 @@
 namespace sf
 {
 class RenderTarget;
+class Texture;
 }
 
 namespace game
@@ -59,7 +60,7 @@ class WorldMap
   [[nodiscard]] bool AtWater(float left, float right) const;
   [[nodiscard]] bool RubbleBetween(float left, float right) const;
   [[nodiscard]] float RoughnessAt(float x) const;
-  void Draw(sf::RenderTarget& target) const;
+  void Draw(sf::RenderTarget& target, const sf::Texture& terrain_atlas) const;
 
  private:
   using Chunk = std::pair<int, int>;

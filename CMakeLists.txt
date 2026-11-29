@@ -53,7 +53,7 @@ target_link_libraries(project_sun PRIVATE project_sun_framework jsoncpp_static)
 target_precompile_headers(project_sun PRIVATE src/framework/pch.h)
 
 set(test_assets "${CMAKE_CURRENT_BINARY_DIR}/test-assets")
-foreach(asset IN ITEMS module_catalog.json example_builds.json atlas_mod.png atlas_hull.png)
+foreach(asset IN ITEMS module_catalog.json example_builds.json atlas_mod.png atlas_hull.png atlas_terrain.png)
     configure_file("assets/game/${asset}" "${test_assets}/${asset}" COPYONLY)
 endforeach()
 file(GLOB module_animation_assets CONFIGURE_DEPENDS

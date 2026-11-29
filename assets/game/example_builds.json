@@ -3894,6 +3894,320 @@
           "flip_x": false
         }
       ]
+    },
+    {
+      "id": "b09_excavation_preview",
+      "name": "Excavation equipment preview",
+      "reference_mass_t": 658.5,
+      "residents": 0,
+      "decks": [
+        {
+          "level": 0,
+          "left": 0,
+          "right_exclusive": 56
+        },
+        {
+          "level": 1,
+          "left": 0,
+          "right_exclusive": 56
+        }
+      ],
+      "modules": [
+        {
+          "module_id": "bellows_gangway",
+          "x": 9,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 9,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 19,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 19,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 29,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 29,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 39,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 39,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 48,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "bellows_gangway",
+          "x": 48,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 1,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 11,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 21,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 31,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 41,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "tunnel_track",
+          "x": 49,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 0,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 4,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 8,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 12,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 16,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 20,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 24,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 28,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 32,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 36,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 40,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 44,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 48,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_conveyor",
+          "x": 52,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "tbm_cutterhead",
+          "x": 57,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "ground_whiskers",
+          "x": 57,
+          "y": 7,
+          "flip_x": false
+        },
+        {
+          "module_id": "ground_whiskers",
+          "x": 57,
+          "y": 0,
+          "flip_x": false
+        },
+        {
+          "module_id": "spoil_chute",
+          "x": -4,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "crusher_jaw",
+          "x": -4,
+          "y": 5,
+          "flip_x": true
+        },
+        {
+          "module_id": "segment_erector",
+          "x": 40,
+          "y": 9,
+          "flip_x": false
+        },
+        {
+          "module_id": "sunlamp_garden",
+          "x": 30,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "drill_heat_boiler",
+          "x": 50,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "drill_heat_boiler",
+          "x": 52,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "pressure_bulkhead",
+          "x": 18,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "pressure_bulkhead",
+          "x": 49,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "sump_pump",
+          "x": 8,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "sump_pump",
+          "x": 18,
+          "y": -4,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_engine",
+          "x": 10,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "diesel_generator",
+          "x": 14,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "cargo_hold",
+          "x": 0,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "fuel_tank",
+          "x": 3,
+          "y": 1,
+          "flip_x": false
+        },
+        {
+          "module_id": "smart_farm",
+          "x": 20,
+          "y": 5,
+          "flip_x": false
+        },
+        {
+          "module_id": "ladder_stairs",
+          "x": 8,
+          "y": 1,
+          "flip_x": false
+        }
+      ]
     }
   ]
 }

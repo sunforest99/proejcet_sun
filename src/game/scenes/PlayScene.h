@@ -42,6 +42,8 @@ class PlayScene final : public framework::Scene
   void SetCameraCenter(sf::Vector2f center);
   void FollowFortress();
   void UpdateDriveHud();
+  void UpdateOperationsHud();
+  [[nodiscard]] sf::FloatRect OperationsPanelBounds() const;
   void DrawGrowth(sf::RenderTarget& target) const;
   bool HandleDebugKey(sf::Keyboard::Scancode key);
   void DrawDebugCursor(sf::RenderTarget& target) const;
@@ -60,6 +62,7 @@ class PlayScene final : public framework::Scene
   framework::Camera camera_;
   std::size_t selected_module_ = 0;
   bool building_ = false;
+  bool showing_operations_ = false;
   bool editing_hull_ = false;
   bool placing_platform_ = false;
   std::optional<sf::Vector2i> platform_start_;
@@ -79,8 +82,10 @@ class PlayScene final : public framework::Scene
   const sf::Font& hud_font_;
   bool korean_hud_ = false;
   FortressArt fortress_art_;
+  const sf::Texture& terrain_atlas_;
   Fortress fortress_;
   sf::Text drive_hud_;
+  sf::Text operations_hud_;
 
   bool follow_fortress_ = true;
 };

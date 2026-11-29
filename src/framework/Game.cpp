@@ -19,10 +19,7 @@ Game::Game(std::filesystem::path asset_root, sf::Vector2u window_size)
   window_.setVerticalSyncEnabled(true);
 }
 
-Game::~Game()
-{
-  Close();
-}
+Game::~Game() { Close(); }
 
 void Game::Close()
 {

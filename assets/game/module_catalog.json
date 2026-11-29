@@ -11,15 +11,15 @@
     "mass": "t",
     "durability": "HP"
   },
-  "module_count": 418,
+  "module_count": 430,
   "categories": {
     "mobility": {
       "label": "구동 · 이동",
-      "count": 32
+      "count": 36
     },
     "power": {
       "label": "에너지",
-      "count": 29
+      "count": 30
     },
     "food": {
       "label": "식량",
@@ -27,11 +27,11 @@
     },
     "manufacturing": {
       "label": "생산 · 가공",
-      "count": 32
+      "count": 34
     },
     "housing": {
       "label": "생활 · 계층",
-      "count": 38
+      "count": 39
     },
     "medicine": {
       "label": "의료 · 위생",
@@ -43,7 +43,7 @@
     },
     "trade": {
       "label": "교역 · 물류",
-      "count": 23
+      "count": 24
     },
     "defense": {
       "label": "방어 · 전투",
@@ -51,7 +51,7 @@
     },
     "attachments": {
       "label": "작은 모듈 · 부착형",
-      "count": 42
+      "count": 43
     },
     "relics": {
       "label": "특수 · 구시대 유물",
@@ -59,7 +59,7 @@
     },
     "exploration": {
       "label": "정찰 · 통신 · 탐험",
-      "count": 17
+      "count": 18
     },
     "research": {
       "label": "연구 · 기술",
@@ -71,7 +71,7 @@
     },
     "environment": {
       "label": "물 · 환경 · 기후",
-      "count": 17
+      "count": 18
     },
     "livestock": {
       "label": "축산 · 생물",
@@ -223,7 +223,19 @@
     "water_wall",
     "wheel_axle",
     "wind_mast",
-    "workers_barracks"
+    "workers_barracks",
+    "tbm_cutterhead",
+    "crusher_jaw",
+    "tunnel_track",
+    "bellows_gangway",
+    "spoil_conveyor",
+    "spoil_chute",
+    "segment_erector",
+    "ground_whiskers",
+    "drill_heat_boiler",
+    "sump_pump",
+    "pressure_bulkhead",
+    "sunlamp_garden"
   ],
   "modules": {
     "diesel_engine": {
@@ -36512,6 +36524,1119 @@
           "height_px": 96
         }
       }
+    },
+    "tbm_cutterhead": {
+      "catalog_id": "m419",
+      "display_name": "대형 굴착 헤드",
+      "category": "mobility",
+      "tier": "late",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 6,
+        "height_cells": 6,
+        "mount": "front",
+        "mount_label": "전면"
+      },
+      "stats": {
+        "mass_t": 120,
+        "hp": 900,
+        "crew": {
+          "total": 4,
+          "skilled": 1
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -14,
+          "condition_label": "굴착 중"
+        },
+        "consumption": "석유 4/시간 (굴착 중)",
+        "effects": [
+          {
+            "raw": "굴착 속도 4칸/분"
+          },
+          {
+            "raw": "지하 이동 가능"
+          },
+          {
+            "raw": "암반 굴착 가능"
+          },
+          {
+            "raw": "전면 충돌 피해 −40%"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 220,
+          "metal": 140,
+          "parts": 40
+        },
+        "acquisition_label": "조립 공방 제작 · 구시대 시설(갱도 굴진기 잔해)"
+      },
+      "art": {
+        "animation_sheet": "tbm_cutterhead.png"
+      },
+      "runtime": {
+        "label": "tbm_cutterhead",
+        "width": 6,
+        "height": 6,
+        "mount": "front",
+        "mass_t": 120,
+        "power": 0,
+        "crew": 4,
+        "hp": 900,
+        "cost": {
+          "scrap": 220,
+          "metal": 140,
+          "parts": 40,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "6×6칸 · 전면",
+          "무게": "120t (초중량)",
+          "전력": "−14",
+          "인력": "4명 · 숙련 1",
+          "소모": "석유 4/시간 (굴착 중)",
+          "효과": "굴착 속도 4칸/분 · 지하 이동 가능 · 암반 굴착 가능 · 전면 충돌 피해 −40%",
+          "내구도": "900",
+          "건설": "고철 220 · 금속 140 · 부품 40",
+          "획득": "조립 공방 제작 · 구시대 시설(갱도 굴진기 잔해)"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/tbm_cutterhead.gif",
+          "width_px": 200,
+          "height_px": 186
+        },
+        "lore": "소금 분지 아래 폐광에서 끌어낸 구시대 갱도 굴진기의 커터 원판이다. 해진의 기관사들은 이것을 '입'이라고 부른다. 돌기 시작하면 성채 전체가 낮게 울고, 원판 틈으로 젖은 흙과 부서진 유리 모래가 뒤로 밀려 들어온다. 메리디안의 청음기는 이 소리를 30칸 밖에서도 듣는다.",
+        "tip": "두 갑판 높이의 앞 외벽이 한 줄로 서 있어야 붙는다. 뒤로 토사 컨베이어와 토사 배출구가 이어져 있지 않으면 파낸 흙이 헤드 뒤에 쌓여 멈춘다. 굴착 중에는 석유와 전력을 가장 많이 먹는 부품이다.",
+        "note": null
+      },
+      "description": "성채 앞면을 통째로 덮는 회전 커터 원판, 굴착 열차의 얼굴"
+    },
+    "crusher_jaw": {
+      "catalog_id": "m420",
+      "display_name": "파쇄 턱",
+      "category": "mobility",
+      "tier": "early",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 3,
+        "height_cells": 3,
+        "mount": "front",
+        "mount_label": "전면"
+      },
+      "stats": {
+        "mass_t": 34,
+        "hp": 420,
+        "crew": {
+          "total": 2,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -4,
+          "condition_label": "굴착 중"
+        },
+        "consumption": "석유 1/시간 (굴착 중)",
+        "effects": [
+          {
+            "raw": "굴착 속도 1칸/분"
+          },
+          {
+            "raw": "무른 지층(점토·사암)만 굴착"
+          },
+          {
+            "raw": "전면 잔해 파쇄"
+          },
+          {
+            "raw": "고철 회수"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 60,
+          "metal": 30,
+          "parts": 6
+        },
+        "acquisition_label": "조립 공방 제작 · 포식"
+      },
+      "art": {
+        "animation_sheet": "crusher_jaw.png"
+      },
+      "runtime": {
+        "label": "crusher_jaw",
+        "width": 3,
+        "height": 3,
+        "mount": "front",
+        "mass_t": 34,
+        "power": 0,
+        "crew": 2,
+        "hp": 420,
+        "cost": {
+          "scrap": 60,
+          "metal": 30,
+          "parts": 6,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "3×3칸 · 전면",
+          "무게": "34t (중량)",
+          "전력": "−4",
+          "인력": "2명",
+          "소모": "석유 1/시간 (굴착 중)",
+          "효과": "굴착 속도 1칸/분 · 무른 지층(점토·사암)만 굴착 · 전면 잔해 파쇄 · 고철 회수",
+          "내구도": "420",
+          "건설": "고철 60 · 금속 30 · 부품 6",
+          "획득": "조립 공방 제작 · 포식"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/crusher_jaw.gif",
+          "width_px": 104,
+          "height_px": 89
+        },
+        "lore": "쇄석장 조 크러셔의 턱판을 앞으로 눕혀 달았다. 하층 광부 출신들이 가장 먼저 만든 굴착 장비로, 씹는 소리 때문에 아이들은 이 성채를 '먹는 집'이라고 불렀다.",
+        "tip": "점토와 사암까지만 판다. 셰일·암반을 만나면 멈추니 지반 진동 수염으로 앞을 먼저 볼 것. 지상에서는 잔해 지대를 씹고 지나가는 배토판 노릇도 한다.",
+        "note": null
+      },
+      "description": "위아래 턱판으로 흙과 잔해를 씹어 삼키는 소형 전면 굴착기"
+    },
+    "tunnel_track": {
+      "catalog_id": "m421",
+      "display_name": "터널 추진 궤도",
+      "category": "mobility",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 6,
+        "height_cells": 2,
+        "mount": "under",
+        "mount_label": "하부"
+      },
+      "stats": {
+        "mass_t": 30,
+        "hp": 520,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": 0,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "적재 한계 390t"
+          },
+          {
+            "raw": "굴 안 속도 +25%"
+          },
+          {
+            "raw": "지상 속도 −20%"
+          },
+          {
+            "raw": "받는 피해 −10%"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 90,
+          "metal": 50,
+          "parts": 10
+        },
+        "acquisition_label": "조립 공방 제작 · 포식"
+      },
+      "art": {
+        "animation_sheet": "tunnel_track.png"
+      },
+      "runtime": {
+        "label": "tunnel_track",
+        "width": 6,
+        "height": 2,
+        "mount": "under",
+        "mass_t": 30,
+        "power": 0,
+        "crew": 0,
+        "hp": 520,
+        "cost": {
+          "scrap": 90,
+          "metal": 50,
+          "parts": 10,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "6×2칸 · 하부",
+          "무게": "30t (중량)",
+          "전력": "0",
+          "인력": "0명",
+          "효과": "적재 한계 390t · 굴 안 속도 +25% · 지상 속도 −20% · 받는 피해 −10%",
+          "내구도": "520",
+          "건설": "고철 90 · 금속 50 · 부품 10",
+          "획득": "조립 공방 제작 · 포식"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/tunnel_track.gif",
+          "width_px": 186,
+          "height_px": 65
+        },
+        "lore": "수몰 화물 지구의 지하 화차 대차를 뜯어 와 궤도판에 갈고리 돌기를 용접했다. 굴 바닥에 돌기가 박혔다 빠지는 자국이 지네 발자국처럼 남는다.",
+        "tip": "높이가 2칸이라 성채가 낮게 깔린다. 굴 안에서는 캐터필러보다 빠르지만 지상에서는 느리고 단차를 넘지 못한다. 차량마다 하나씩 달아 적재 한계를 나눌 것.",
+        "note": null
+      },
+      "description": "굴 바닥을 움켜쥐고 미는 낮은 궤도 대차, 차량 한 칸에 하나씩 단다"
+    },
+    "bellows_gangway": {
+      "catalog_id": "m422",
+      "display_name": "관절 주름 통로",
+      "category": "mobility",
+      "tier": "early",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 1,
+        "height_cells": 3,
+        "mount": "wall_int",
+        "mount_label": "벽면"
+      },
+      "stats": {
+        "mass_t": 4,
+        "hp": 140,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": 0,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "차량 관절"
+          },
+          {
+            "raw": "굴 안 선회 가능"
+          },
+          {
+            "raw": "인접 칸 흔들림 −20%"
+          },
+          {
+            "raw": "끊기면 뒤 차량 분리"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "fiber": 14,
+          "scrap": 10,
+          "metal": 6
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "bellows_gangway.png"
+      },
+      "runtime": {
+        "label": "bellows_gangway",
+        "width": 1,
+        "height": 3,
+        "mount": "wall_int",
+        "mass_t": 4,
+        "power": 0,
+        "crew": 0,
+        "hp": 140,
+        "cost": {
+          "scrap": 10,
+          "metal": 6,
+          "parts": 0,
+          "wood": 0,
+          "fiber": 14,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "1×3칸 · 벽면",
+          "무게": "4t (경량)",
+          "전력": "0",
+          "인력": "0명",
+          "효과": "차량 관절 · 굴 안 선회 가능 · 인접 칸 흔들림 −20% · 끊기면 뒤 차량 분리",
+          "내구도": "140",
+          "건설": "섬유 14 · 고철 10 · 금속 6",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/bellows_gangway.gif",
+          "width_px": 27,
+          "height_px": 97
+        },
+        "lore": "구시대 굴절 버스의 주름막을 본떠 타르 먹인 천과 쇠 테로 만들었다. 굴이 휘면 주름이 한쪽으로 접히며 숨 쉬는 소리를 낸다. 하층 아이들은 이 칸을 '목구멍'이라 부르며 뛰어 건넌다.",
+        "tip": "6~10칸마다 하나씩 세워 선체를 차량으로 나눌 것. 관절이 없는 긴 선체는 굴 안에서 꺾지 못한다. 내구도가 낮으니 양옆에 압력 격벽문을 붙여 두면 찢어져도 한 칸만 잃는다.",
+        "note": null
+      },
+      "description": "차량과 차량 사이를 잇는 주름막 통로, 긴 선체를 열차 칸으로 나눈다"
+    },
+    "spoil_conveyor": {
+      "catalog_id": "m423",
+      "display_name": "토사 컨베이어",
+      "category": "trade",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 4,
+        "height_cells": 1,
+        "mount": "floor_under",
+        "mount_label": "바닥 아래"
+      },
+      "stats": {
+        "mass_t": 4,
+        "hp": 160,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -1,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "토사 반송(헤드→배출구)"
+          },
+          {
+            "raw": "끊긴 구간이 있으면 굴착 속도 −50%"
+          },
+          {
+            "raw": "소음 2"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 16,
+          "metal": 8,
+          "parts": 3
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "spoil_conveyor.png"
+      },
+      "runtime": {
+        "label": "spoil_conveyor",
+        "width": 4,
+        "height": 1,
+        "mount": "floor_under",
+        "mass_t": 4,
+        "power": 0,
+        "crew": 0,
+        "hp": 160,
+        "cost": {
+          "scrap": 16,
+          "metal": 8,
+          "parts": 3,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "4×1칸 · 바닥 아래",
+          "무게": "4t (경량)",
+          "전력": "−1",
+          "인력": "0명",
+          "효과": "토사 반송(헤드→배출구) · 끊긴 구간이 있으면 굴착 속도 −50% · 소음 2",
+          "내구도": "160",
+          "건설": "고철 16 · 금속 8 · 부품 3",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/spoil_conveyor.gif",
+          "width_px": 128,
+          "height_px": 19
+        },
+        "lore": "헤드가 한 칸을 파면 흙 한 칸이 성채를 지나가야 한다. 바닥 밑에서 벨트가 돌 때면 맨 아래층 침상이 가늘게 떨리고, 사람들은 그 떨림이 멈추면 오히려 잠에서 깬다.",
+        "tip": "굴착 헤드 뒤 바닥부터 토사 배출구 앞 바닥까지 끊기지 않게 한 줄로 깔 것. 바닥 속에 들어가므로 그 위에 방을 그대로 지을 수 있다.",
+        "note": null
+      },
+      "description": "갑판 바닥 속으로 파낸 흙을 뒤로 실어 나르는 벨트"
+    },
+    "spoil_chute": {
+      "catalog_id": "m424",
+      "display_name": "토사 배출구",
+      "category": "manufacturing",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 3,
+        "height_cells": 3,
+        "mount": "rear_ext",
+        "mount_label": "후면"
+      },
+      "stats": {
+        "mass_t": 18,
+        "hp": 260,
+        "crew": {
+          "total": 1,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -2,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "토사 배출"
+          },
+          {
+            "raw": "광석 +1/시간 (굴착 중)"
+          },
+          {
+            "raw": "고철 +1/시간 (굴착 중)"
+          },
+          {
+            "raw": "지나온 굴 되메움"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 40,
+          "metal": 18,
+          "parts": 5
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "spoil_chute.png"
+      },
+      "runtime": {
+        "label": "spoil_chute",
+        "width": 3,
+        "height": 3,
+        "mount": "rear_ext",
+        "mass_t": 18,
+        "power": 0,
+        "crew": 1,
+        "hp": 260,
+        "cost": {
+          "scrap": 40,
+          "metal": 18,
+          "parts": 5,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "3×3칸 · 후면",
+          "무게": "18t (보통)",
+          "전력": "−2",
+          "인력": "1명",
+          "효과": "토사 배출 · 광석 +1/시간 (굴착 중) · 고철 +1/시간 (굴착 중) · 지나온 굴 되메움",
+          "내구도": "260",
+          "건설": "고철 40 · 금속 18 · 부품 5",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/spoil_chute.gif",
+          "width_px": 96,
+          "height_px": 65
+        },
+        "lore": "벌레가 지나간 자리에는 부드러운 흙 둔덕이 줄지어 남는다. 유리 평원의 유목민들은 그 둔덕을 따라 걸으며 해진이 어느 쪽으로 갔는지 읽는다.",
+        "tip": "체에 걸린 광석과 고철 조각이 조금씩 모인다. 되메움을 켜면 추격자는 따라오지 못하지만 지나온 굴로 되돌아갈 수도 없다. 터널 지보 설치기와 함께 쓸 때는 되메움을 끌 것.",
+        "note": null
+      },
+      "description": "파낸 흙을 꼬리로 뱉어 내는 후면 배출 슈트, 굴착 열차의 꼬리"
+    },
+    "segment_erector": {
+      "catalog_id": "m425",
+      "display_name": "터널 지보 설치기",
+      "category": "manufacturing",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 4,
+        "height_cells": 2,
+        "mount": "roof",
+        "mount_label": "지붕"
+      },
+      "stats": {
+        "mass_t": 22,
+        "hp": 300,
+        "crew": {
+          "total": 2,
+          "skilled": 1
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -3,
+          "condition_label": "굴착 중"
+        },
+        "consumption": "금속 1/시간 (굴착 중)",
+        "effects": [
+          {
+            "raw": "굴 붕괴 사고 −70%"
+          },
+          {
+            "raw": "지보한 굴은 다시 지나갈 수 있다"
+          },
+          {
+            "raw": "지붕 낙석 피해 −30%"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 50,
+          "metal": 30,
+          "parts": 10
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "segment_erector.png"
+      },
+      "runtime": {
+        "label": "segment_erector",
+        "width": 4,
+        "height": 2,
+        "mount": "roof",
+        "mass_t": 22,
+        "power": 0,
+        "crew": 2,
+        "hp": 300,
+        "cost": {
+          "scrap": 50,
+          "metal": 30,
+          "parts": 10,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "4×2칸 · 지붕",
+          "무게": "22t (중량)",
+          "전력": "−3",
+          "인력": "2명 · 숙련 1",
+          "소모": "금속 1/시간 (굴착 중)",
+          "효과": "굴 붕괴 사고 −70% · 지보한 굴은 다시 지나갈 수 있다 · 지붕 낙석 피해 −30%",
+          "내구도": "300",
+          "건설": "고철 50 · 금속 30 · 부품 10",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/segment_erector.gif",
+          "width_px": 128,
+          "height_px": 78
+        },
+        "lore": "해진이 처음 판 굴은 사흘 뒤에 내려앉았고 그 위를 지나던 견인도시 하나가 바퀴째 빠졌다. 그 뒤로 기관사 조합은 돌아올 길에는 반드시 아치를 세운다는 규칙을 벽에 새겼다.",
+        "tip": "금속을 계속 먹는다. 자주 다니는 길목에만 지보를 세워 '자기 굴'을 만들고, 한 번 지나갈 길은 그냥 팔 것. 지보한 굴은 남도 쓸 수 있다.",
+        "note": null
+      },
+      "description": "지붕 위에서 굴 천장에 아치 강판을 받쳐 올리는 설치 팔"
+    },
+    "ground_whiskers": {
+      "catalog_id": "m426",
+      "display_name": "지반 진동 수염",
+      "category": "exploration",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 3,
+        "height_cells": 1,
+        "mount": "front",
+        "mount_label": "전면"
+      },
+      "stats": {
+        "mass_t": 3,
+        "hp": 70,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -1,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "전방 지층 탐지 14칸"
+          },
+          {
+            "raw": "암반·공동·지하수 경고"
+          },
+          {
+            "raw": "굴착 사고 −30%"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "metal": 10,
+          "parts": 8,
+          "scrap": 6
+        },
+        "acquisition_label": "조립 공방 제작 · 구시대 시설"
+      },
+      "art": {
+        "animation_sheet": "ground_whiskers.png"
+      },
+      "runtime": {
+        "label": "ground_whiskers",
+        "width": 3,
+        "height": 1,
+        "mount": "front",
+        "mass_t": 3,
+        "power": 0,
+        "crew": 0,
+        "hp": 70,
+        "cost": {
+          "scrap": 6,
+          "metal": 10,
+          "parts": 8,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "3×1칸 · 전면",
+          "무게": "3t (경량)",
+          "전력": "−1",
+          "인력": "0명",
+          "효과": "전방 지층 탐지 14칸 · 암반·공동·지하수 경고 · 굴착 사고 −30%",
+          "내구도": "70",
+          "건설": "금속 10 · 부품 8 · 고철 6",
+          "획득": "조립 공방 제작 · 구시대 시설"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/ground_whiskers.gif",
+          "width_px": 91,
+          "height_px": 33
+        },
+        "lore": "갱도 측량사가 쓰던 탄성파 탐침을 석 대 묶었다. 수염 끝이 떨리는 간격으로 앞의 흙이 무른지 단단한지를 듣는다. 늙은 청음수는 수염 소리만으로 유리 평원 아래 묻힌 도시의 지하철 굴을 찾아낸 적이 있다.",
+        "tip": "굴착 헤드 위아래 남는 외벽 줄에 단다. 수염이 암반을 알리면 돌아가고, 공동을 알리면 속도를 줄일 것. 지상에서는 쓸모가 없고 부딪히면 쉽게 꺾인다.",
+        "note": null
+      },
+      "description": "앞으로 길게 뻗은 탐침 수염, 헤드보다 먼저 땅을 더듬는다"
+    },
+    "drill_heat_boiler": {
+      "catalog_id": "m427",
+      "display_name": "굴착 폐열 보일러",
+      "category": "power",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 2,
+        "height_cells": 3,
+        "mount": "interior",
+        "mount_label": "내부"
+      },
+      "stats": {
+        "mass_t": 24,
+        "hp": 280,
+        "crew": {
+          "total": 1,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": 10,
+          "condition_label": "굴착 중"
+        },
+        "consumption": "물 1/시간 (굴착 중)",
+        "effects": [
+          {
+            "raw": "전력 +10 (굴착 중)"
+          },
+          {
+            "raw": "굴착 헤드 과열 사고 −50%"
+          },
+          {
+            "raw": "지하 난방"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 30,
+          "metal": 24,
+          "parts": 8
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "drill_heat_boiler.png"
+      },
+      "runtime": {
+        "label": "drill_heat_boiler",
+        "width": 2,
+        "height": 3,
+        "mount": "interior",
+        "mass_t": 24,
+        "power": 0,
+        "crew": 1,
+        "hp": 280,
+        "cost": {
+          "scrap": 30,
+          "metal": 24,
+          "parts": 8,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "2×3칸 · 내부",
+          "무게": "24t (중량)",
+          "전력": "+10",
+          "인력": "1명",
+          "소모": "물 1/시간 (굴착 중)",
+          "효과": "전력 +10 (굴착 중) · 굴착 헤드 과열 사고 −50% · 지하 난방",
+          "내구도": "280",
+          "건설": "고철 30 · 금속 24 · 부품 8",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/drill_heat_boiler.gif",
+          "width_px": 59,
+          "height_px": 106
+        },
+        "lore": "헤드 뒤 격벽은 맨손으로 만질 수 없을 만큼 달아오른다. 누군가 그 벽에 물통을 걸어 차를 끓인 것이 이 보일러의 시작이었다고 한다.",
+        "tip": "굴착 헤드와 같은 갑판 가까이에 둘 것. 지상에서는 식어서 전력을 내지 못하니 지상용 발전기를 따로 남겨 둬야 한다.",
+        "note": null
+      },
+      "description": "커터 원판의 마찰열을 냉각수로 받아 증기로 돌리는 보일러"
+    },
+    "sump_pump": {
+      "catalog_id": "m428",
+      "display_name": "갱내 배수 펌프",
+      "category": "environment",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 2,
+        "height_cells": 2,
+        "mount": "under",
+        "mount_label": "하부"
+      },
+      "stats": {
+        "mass_t": 9,
+        "hp": 150,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -2,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "굴 침수 사고 −70%"
+          },
+          {
+            "raw": "물 +2/시간 (지하)"
+          },
+          {
+            "raw": "대수층 통과 가능"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 14,
+          "metal": 10,
+          "parts": 5
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "sump_pump.png"
+      },
+      "runtime": {
+        "label": "sump_pump",
+        "width": 2,
+        "height": 2,
+        "mount": "under",
+        "mass_t": 9,
+        "power": 0,
+        "crew": 0,
+        "hp": 150,
+        "cost": {
+          "scrap": 14,
+          "metal": 10,
+          "parts": 5,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "2×2칸 · 하부",
+          "무게": "9t (보통)",
+          "전력": "−2",
+          "인력": "0명",
+          "효과": "굴 침수 사고 −70% · 물 +2/시간 (지하) · 대수층 통과 가능",
+          "내구도": "150",
+          "건설": "고철 14 · 금속 10 · 부품 5",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/sump_pump.gif",
+          "width_px": 41,
+          "height_px": 65
+        },
+        "lore": "굴은 언제나 젖어 있다. 소금 분지 아래에서는 짠물이, 수몰 화물 지구 아래에서는 기름 뜬 물이 고인다. 펌프가 멎으면 맨 아래층 사람들이 먼저 안다.",
+        "tip": "대수층을 뚫고 지나가려면 차량 두 칸에 하나꼴로 달 것. 고정하지 않아도 물을 얻지만 양은 지하수 시추 펌프의 삼분의 일이다.",
+        "note": null
+      },
+      "description": "굴 바닥에 고인 물을 빨아올려 정수조로 보내는 하부 펌프"
+    },
+    "pressure_bulkhead": {
+      "catalog_id": "m429",
+      "display_name": "압력 격벽문",
+      "category": "attachments",
+      "tier": "early",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 1,
+        "height_cells": 3,
+        "mount": "wall_int",
+        "mount_label": "벽면"
+      },
+      "stats": {
+        "mass_t": 8,
+        "hp": 400,
+        "crew": {
+          "total": 0,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": 0,
+          "condition_label": "굴착 중"
+        },
+        "consumption": null,
+        "effects": [
+          {
+            "raw": "침수·가스·화재 구획 차단"
+          },
+          {
+            "raw": "도선 침입자 지연"
+          },
+          {
+            "raw": "닫힘 중 통행 불가"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "scrap": 20,
+          "metal": 14,
+          "parts": 2
+        },
+        "acquisition_label": "조립 공방 제작"
+      },
+      "art": {
+        "animation_sheet": "pressure_bulkhead.png"
+      },
+      "runtime": {
+        "label": "pressure_bulkhead",
+        "width": 1,
+        "height": 3,
+        "mount": "wall_int",
+        "mass_t": 8,
+        "power": 0,
+        "crew": 0,
+        "hp": 400,
+        "cost": {
+          "scrap": 20,
+          "metal": 14,
+          "parts": 2,
+          "wood": 0,
+          "fiber": 0,
+          "glass": 0
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "1×3칸 · 벽면",
+          "무게": "8t (보통)",
+          "전력": "0",
+          "인력": "0명",
+          "효과": "침수·가스·화재 구획 차단 · 도선 침입자 지연 · 닫힘 중 통행 불가",
+          "내구도": "400",
+          "건설": "고철 20 · 금속 14 · 부품 2",
+          "획득": "조립 공방 제작"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/pressure_bulkhead.gif",
+          "width_px": 32,
+          "height_px": 88
+        },
+        "lore": "수몰 화물 지구의 가라앉은 화물선에서 떼어 온 수밀문이다. 문턱에는 닫을 때마다 새긴 눈금이 있다. 눈금 하나가 차량 한 칸을 버린 날이다.",
+        "tip": "관절 주름 통로 옆, 기관실과 거주칸 사이에 둘 것. 닫으면 불·물·가스가 그 차량에서 멈추지만 안에 있던 사람도 나오지 못한다.",
+        "note": null
+      },
+      "description": "핸들을 돌려 잠그는 두꺼운 수밀 격벽문"
+    },
+    "sunlamp_garden": {
+      "catalog_id": "m430",
+      "display_name": "태양등 정원",
+      "category": "housing",
+      "tier": "mid",
+      "placement": {
+        "kind": "fixed",
+        "width_cells": 4,
+        "height_cells": 3,
+        "mount": "interior",
+        "mount_label": "내부"
+      },
+      "stats": {
+        "mass_t": 14,
+        "hp": 180,
+        "crew": {
+          "total": 1,
+          "skilled": null
+        },
+        "power": {
+          "kind": "conditional",
+          "net": -5,
+          "condition_label": "굴착 중"
+        },
+        "consumption": "물 1/시간",
+        "effects": [
+          {
+            "raw": "채소 +4/일"
+          },
+          {
+            "raw": "사기 +3"
+          },
+          {
+            "raw": "지하 체류 사기 저하 −50%"
+          }
+        ]
+      },
+      "construction": {
+        "kind": "craft",
+        "resources": {
+          "metal": 18,
+          "glass": 10,
+          "parts": 8,
+          "wood": 6
+        },
+        "acquisition_label": "조립 공방 제작 · 교역"
+      },
+      "art": {
+        "animation_sheet": "sunlamp_garden.png"
+      },
+      "runtime": {
+        "label": "sunlamp_garden",
+        "width": 4,
+        "height": 3,
+        "mount": "interior",
+        "mass_t": 14,
+        "power": 0,
+        "crew": 1,
+        "hp": 180,
+        "cost": {
+          "scrap": 0,
+          "metal": 18,
+          "parts": 8,
+          "wood": 6,
+          "fiber": 0,
+          "glass": 10
+        },
+        "atlas_rect": null,
+        "rotation_deg": 0
+      },
+      "reference": {
+        "stats": {
+          "크기": "4×3칸 · 내부",
+          "무게": "14t (보통)",
+          "전력": "−5",
+          "인력": "1명",
+          "소모": "물 1/시간",
+          "효과": "채소 +4/일 · 사기 +3 · 지하 체류 사기 저하 −50%",
+          "내구도": "180",
+          "건설": "금속 18 · 유리 10 · 부품 8 · 목재 6",
+          "획득": "조립 공방 제작 · 교역"
+        },
+        "sprite": {
+          "gif_url": "https://pavignjvvwihsoqitcdt.supabase.co/storage/v1/object/public/uploads/90b82294-1f0b-4361-bedf-fa5577dcfd09/t-60aeae45-e063-4364-b5cf-d4d74e58c86d/sunlamp_garden.gif",
+          "width_px": 128,
+          "height_px": 96
+        },
+        "lore": "굴에 들어간 지 열흘째 되던 날, 해진의 하층 구역에서 낮과 밤을 놓고 싸움이 났다. 그 뒤로 이 방의 등은 지상의 해와 같은 시각에 켜지고 꺼진다. 사람들은 일을 마치면 등 아래 긴 의자에 말없이 앉아 있다 간다.",
+        "tip": "지하에 오래 머물 도시의 필수 시설이다. 창이 없어 밤에도 빛이 새지 않는다. 전력을 5나 먹으니 굴착 폐열 보일러와 짝지을 것.",
+        "note": null
+      },
+      "description": "햇빛 대신 태양등을 켜 둔 작은 실내 정원, 굴 속의 낮"
     }
   }
 }
