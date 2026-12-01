@@ -7,8 +7,10 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Keyboard.hpp>
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <random>
+#include <spdlog/spdlog.h>
 
 #include "PlayScene.h"
 #include "framework/Game.h"
@@ -27,7 +29,14 @@ void MenuScene::OnEvent(const sf::Event& event)  // 입력이 들어오면 Game�
   if (key && key->scancode == sf::Keyboard::Scancode::Enter)
   {
     const auto seed = static_cast<std::uint32_t>(std::random_device{}());  // 지형 시드.
-    game_.ChangeScene(std::make_unique<PlayScene>(game_, seed));
+    try
+    {
+      game_.ChangeScene(std::make_unique<PlayScene>(game_, seed));
+    }
+    catch (const std::exception& error)
+    {
+      spdlog::error("Cannot start play: {}", error.what());
+    }
   }
 }
 

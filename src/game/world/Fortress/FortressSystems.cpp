@@ -18,7 +18,7 @@ const std::vector<ModuleSpec>& ModuleCatalog()
   static const auto catalog = []
   {
     const JsonAsset source(
-        std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "module_catalog.json",
+        std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "module_catalog_v3.json",
         3);
     const auto& modules = source.Object(source.Root(), "modules");
     if (modules.empty()) source.Fail("modules is empty");

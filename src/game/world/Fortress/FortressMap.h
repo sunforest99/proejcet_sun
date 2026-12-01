@@ -93,6 +93,7 @@ class FortressMap                           // 선체의 기본 격자와 모듈
             const FortressArt& art, bool show_axles = false) const;  // 그리기에 사용할 이미지 자료. 표시 여부 바퀴 차축.
 
  private:
+  friend class TestScene;
   explicit FortressMap(const std::vector<sf::Vector2i>& decks);  // 선체의 초기 벽과 층 구조를 구성한다.
   [[nodiscard]] bool InRoom(sf::Vector2i cell) const;  // 좌표가 성채 층 내부에 있는지 확인.
   [[nodiscard]] bool DeckReachable(int deck, const TileGrid& access) const;

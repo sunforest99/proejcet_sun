@@ -563,7 +563,7 @@ std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2
 
   if (spec.mount == Mount::Underside)
   {
-    if (cell.y < Size().y) return "Underside module must be below the hull";
+    if (cell.y <= Size().y - 2) return "Underside module must be below the hull";
     bool supported = false;
     for (int x = cell.x; x < cell.x + spec.size.x; ++x)
       supported |= HasBlock({x, cell.y - 1});

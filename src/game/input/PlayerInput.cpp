@@ -133,6 +133,11 @@ void PlayerInput::HandleEvent(
   {
     using Key = sf::Keyboard::Scancode;  // 키 배열과 독립적으로 물리 키 위치를
                                          // 나타내는 SFML 타입이다.
+    // 도구가 바뀌기 전에 이미 들어온 클릭을 기존 도구로 처리한다.
+    if (key->scancode == Key::B || key->scancode == Key::H ||
+        key->scancode == Key::N || key->scancode == Key::Tab)
+      ProcessMouseInput(scene);
+
     switch (key->scancode)
     {
       case Key::B:  // 건설 모드를 전환하면서 이전 발판 시작점과 안내 문구를

@@ -95,7 +95,7 @@ void CheckAnimationCycles()
           "The 30-frame clip keeps its two-second cycle");
 }
 
-void CheckUndersideMount()
+void CheckUndersideMount(const FortressMap& single_deck, const FortressMap& two_decks)
 {
   FortressMap map;
   ModuleSpec module{};
@@ -103,10 +103,19 @@ void CheckUndersideMount()
   module.size = {1, 1};
   Require(!map.PlacementIssue(module, {1, 3}).empty(),
           "Underside modules cannot be installed inside the cabin");
+  Require(!map.PlacementIssue(module, {1, map.Size().y - 1}).empty(),
+          "The default hull occupies its last grid row");
   Require(map.PlacementIssue(module, {1, map.Size().y}).empty(),
           "Underside modules may touch the bottom of the hull");
   Require(!map.PlacementIssue(module, {map.Size().x, map.Size().y - 1}).empty(),
           "Side contact does not count as an underside mount");
+
+  Require(single_deck.PlacementIssue(module, {1, 6}).empty(),
+          "A single-deck map allows contact just under its girder");
+  Require(two_decks.Grid().Get({1, 9}) == Tile::Hull &&
+              two_decks.Grid().Get({1, 10}) == Tile::Empty &&
+              two_decks.PlacementIssue(module, {1, 10}).empty(),
+          "Deck maps allow an underside module under the girder inside the grid");
 }
 
 sf::Image Render(PlayScene& scene, sf::RenderTexture& target)
@@ -180,6 +189,16 @@ void CheckPlayerScene(framework::Game& game)
   Require(!SameBuildHud(waiting_for_first, Render(scene, target)),
           "A right click followed by a left click leaves a platform start");
 
+  press(Key::H);
+  scene.Update(0.f);
+  const auto hull_hud = Render(scene, target);
+  press(Key::H);
+  scene.OnEvent(sf::Event::MouseButtonPressed{sf::Mouse::Button::Left, pointer});
+  press(Key::H);
+  scene.Update(0.f);
+  Require(SameBuildHud(hull_hud, Render(scene, target)),
+          "A click preceding H uses the previous tool and cannot edit the hull");
+
 }
 }  // namespace
 
@@ -189,7 +208,7 @@ void TestScene::RunChecks(framework::Game& game)
   CheckOperationsClock();
   CheckWaterCapacity();
   CheckAnimationCycles();
-  CheckUndersideMount();
+  CheckUndersideMount(FortressMap({{0, 8}}), FortressMap({{0, 8}, {0, 8}}));
   CheckPlayerScene(game);
   spdlog::info("TestScene: construction, time, input and HUD checks passed");
 }
