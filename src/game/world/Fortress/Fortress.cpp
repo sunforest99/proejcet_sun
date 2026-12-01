@@ -37,8 +37,8 @@ void Fortress::RefreshModules()             // 배치와 접근성이 변한 직
   stabilizer_installed_ = map_.Has("stabilizer");
   engine_force_ = 0.f;
   for (std::size_t module_index = 0; module_index < installed_specs_.size(); ++module_index)  // 모듈 목록 인덱스이며 다음 처리 조건을 판단할 때 읽는다.
-    if (accessible_modules_[module_index] && installed_specs_[module_index]->id == "diesel_engine")
-      engine_force_ += 400.f;
+    if (accessible_modules_[module_index])
+      engine_force_ += installed_specs_[module_index]->drive_force;
 }
 
 void Fortress::EnableOperations()           // PlayScene 생성자가 성채를 만든 뒤 운영 시뮬레이션을 초기화한다.

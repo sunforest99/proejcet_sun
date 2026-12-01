@@ -29,7 +29,7 @@ struct ModuleAnimation                      // 모듈 스프라이트 시트를 
   int fps;                                  // 재생 시간에 해당하는 텍스처 프레임 선택이 재생 시간을 프레임 번호로 바꾸는 데 사용한다.
   sf::IntRect footprint;                    // 화면 그리기가 애니메이션 그림의 기준 영역을 설치한 타일 크기에 맞추는 데 사용한다.
 
-  [[nodiscard]] sf::IntRect FrameAt(float seconds) const;  // 재생 시간에 해당하는 텍스처 프레임 선택.
+  [[nodiscard]] sf::IntRect FrameAt(double seconds) const;  // 재생 시간에 해당하는 텍스처 프레임 선택.
 };
 
 struct FortressArt                          // 렌더링에 필요한 아틀라스 참조, 모듈별 애니메이션과 재생 시간(초)을 묶는다.
@@ -37,7 +37,7 @@ struct FortressArt                          // 렌더링에 필요한 아틀라�
   const sf::Texture& hull;                  // 화면 그리기가 선체 타일을 그릴 때 사용한다.
   const sf::Texture& modules;               // 화면 그리기가 정적 모듈 이미지를 그릴 때 사용한다.
   std::map<std::string, ModuleAnimation> animations;  // 모듈 ID를 기준으로 애니메이션 시트와 프레임 크기를 찾는다.
-  float animation_time = 0.f;               // 프레임 갱신이 진행하고 화면 그리기가 재생 시간에 해당하는 텍스처 프레임 선택에 넘긴다.
+  double animation_time = 0.0;               // 프레임 갱신이 진행하고 화면 그리기가 재생 시간에 해당하는 텍스처 프레임 선택에 넘긴다.
 };
 
 class FortressMap                           // 선체의 기본 격자와 모듈을 관리하고 건설 변경이 연결성과 층 이동에 미치는 영향을 검사한다.
@@ -95,6 +95,8 @@ class FortressMap                           // 선체의 기본 격자와 모듈
  private:
   explicit FortressMap(const std::vector<sf::Vector2i>& decks);  // 선체의 초기 벽과 층 구조를 구성한다.
   [[nodiscard]] bool InRoom(sf::Vector2i cell) const;  // 좌표가 성채 층 내부에 있는지 확인.
+  [[nodiscard]] bool DeckReachable(int deck, const TileGrid& access) const;
+  [[nodiscard]] std::vector<bool> ModuleAccessibility(const TileGrid& hull) const;
   [[nodiscard]] TileGrid AccessMap(const TileGrid& hull) const;  // 입구에서 걸어갈 수 있는 칸 탐색.
   [[nodiscard]] bool HullConnected(const TileGrid& grid) const;  // 선체의 모든 블록이 기준 부분에 연결되는지 확인.
   [[nodiscard]] bool SupportsModule(sf::Vector2i cell) const;  // 블록이 모듈의 설치 지지점인지 확인.

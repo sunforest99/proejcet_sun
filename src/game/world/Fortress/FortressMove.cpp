@@ -111,7 +111,13 @@ void FortressMove::Update(Fortress& fortress, const WorldMap& world, float drive
 {
   const float step = std::clamp(delta_seconds, 0.f, 0.05f);  // 프레임이 길어져도 한 번에 물리를 진행하는 시간은 최대 0.05초다.
   if (step == 0.f) return;
-  if (state_ == State::Anchored) { shake_ = 0.f; return; }
+  if (state_ == State::Anchored)
+  {
+    shake_ = 0.f;
+    if (drive_ == Drive::Quadruped && !legs_initialized_)
+      UpdateWalkingPose(fortress, world, step);
+    return;
+  }
 
   auto& fuel = fortress.systems_.supplyStock_.fuel;  // 이번 이동에서 읽고 차감할 성채의 연료 재고.
   const bool can_drive = fuel > 0.f && drive_condition_ > 0.f &&  // 연료, 구동부 상태, 엔진 및 차축 조건을 만족하는지 여부.

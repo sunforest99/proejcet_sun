@@ -19,7 +19,7 @@ const std::vector<ModuleSpec>& ModuleCatalog()
   {
     const JsonAsset source(
         std::filesystem::path(PROJECT_SUN_TEST_ASSETS) / "module_catalog.json",
-        2);
+        3);
     const auto& modules = source.Object(source.Root(), "modules");
     if (modules.empty()) source.Fail("modules is empty");
 
@@ -31,8 +31,12 @@ const std::vector<ModuleSpec>& ModuleCatalog()
       spec.id = id;
       spec.name = id;
       const auto& definition = source.Object(modules, id.c_str());
-      spec.buildable =
-          source.String(definition, "construction") != "acquire_only";
+      if (!definition["construction"].isString())
+        source.Fail("construction must be a string for module " + id);
+      const auto construction = definition["construction"].asString();
+      if (construction != "craft" && construction != "acquire_only")
+        source.Fail("invalid construction for module " + id);
+      spec.buildable = construction == "craft";
       spec.display_name = source.String(definition, "display_name");
       const auto& cost = source.Object(definition, "cost");
       const bool has_atlas = !definition.isMember("atlas_rect") ||
@@ -41,6 +45,11 @@ const std::vector<ModuleSpec>& ModuleCatalog()
                    source.Integer(definition, "height")};
       const auto mount = source.String(definition, "mount");
       spec.mass = source.Number(definition, "mass_t");
+      if (definition.isMember("drive_force"))
+      {
+        spec.drive_force = source.Number(definition, "drive_force");
+        if (spec.drive_force < 0.f) source.Fail("negative drive_force for module " + id);
+      }
       spec.power = source.Integer(definition, "power");
       spec.crew = source.Integer(definition, "crew");
       spec.hp = source.Integer(definition, "hp");
@@ -363,9 +372,13 @@ void FortressSystems::Tick(
       const float efficiency =
           std::clamp(1.f - shake / 100.f, 0.25f, 1.f);  // 생산 효율.
       if (operation.water_per_tick > 0.f)
-        supplyStock_.water = std::min(
-            Capacity(modules, true),
-            supplyStock_.water + operation.water_per_tick * efficiency);
+      {
+        const float water_capacity = Capacity(modules);
+        // 기존 재고는 보존하고 저장 공간이 생길 때까지 생산만 멈춘다.
+        if (supplyStock_.water < water_capacity)
+          supplyStock_.water = std::min(
+              water_capacity, supplyStock_.water + operation.water_per_tick * efficiency);
+      }
       if (operation.food_per_tick > 0.f)
         supplyStock_.food =
             std::min(Capacity(modules),

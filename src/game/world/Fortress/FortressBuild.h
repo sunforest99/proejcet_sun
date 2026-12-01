@@ -32,8 +32,6 @@ class FortressBuild
   void SetPreviewCell(std::optional<sf::Vector2i> cell) { build_cell_ = cell; }
   [[nodiscard]] bool IsBuilding() const { return build_job_.spec != nullptr; }
   [[nodiscard]] float BuildSeconds() const;
-  void Advance(Fortress& fortress, float seconds);
-  bool FinishBuild(Fortress& fortress);
   [[nodiscard]] std::string_view BuildIssue(const Fortress& fortress, const ModuleSpec& spec, sf::Vector2i cell) const;
   std::string_view Build(Fortress& fortress, const ModuleSpec& spec, sf::Vector2i cell);
   std::string_view RemoveModule(Fortress& fortress, sf::Vector2i cell);
@@ -44,6 +42,9 @@ class FortressBuild
   std::string_view EditHull(Fortress& fortress, sf::Vector2i cell, bool place);
 
  private:
+  friend class Fortress;
+  void Advance(Fortress& fortress, float seconds);
+  bool FinishBuild(Fortress& fortress);
   std::string_view PlanPlatform(const Fortress& fortress, FortressMap& plan, sf::Vector2i first, sf::Vector2i last) const;
   struct BuildJob  // 동시에 하나를 처리하는 설치 작업이다. spec이 비어 있으면
                    // 대기 중인 모듈이 없다. cell은 성채 로컬 타일, remaining은

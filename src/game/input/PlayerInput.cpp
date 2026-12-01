@@ -68,8 +68,9 @@ std::optional<sf::Vector2i> PlayerInput::GetMouseButtonDownPosition(
     unsigned button) const  // 좌클릭은 0, 우클릭은 1이다. 지원 범위를
                             // 벗어나거나 클릭 기록이 없으면 빈 값을 반환한다.
 {
-  if (button >= mouse_button_down_.size()) return std::nullopt;
-  return mouse_button_down_[button];
+  const auto click = std::find_if(build_clicks_.rbegin(), build_clicks_.rend(),
+                                 [button](const BuildClick& entry) { return entry.button == button; });
+  return click == build_clicks_.rend() ? std::nullopt : std::optional{click->pixel};
 }
 
 void PlayerInput::HandleEvent(
@@ -114,19 +115,14 @@ void PlayerInput::HandleEvent(
   if (const auto* move = event.getIf<sf::Event::MouseMoved>())
     pointer_pixel_ = move->position;  // 마우스를 움직이면 건설 미리보기도 새
                                       // 포인터 위치를 따라간다.
-  if (const auto* click =
-          event.getIf<sf::Event::MouseButtonPressed>())  // 다음 프레임 처리까지
-                                                         // 눌린 버튼과 클릭
-                                                         // 순간의 좌표를 함께
-                                                         // 보관한다.
+  if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>())
   {
     pointer_pixel_ = click->position;
-    if (click->button == sf::Mouse::Button::Left)
-      mouse_button_down_[0] =
-          click->position;  // 버튼별 좌표를 따로 저장해 이후 마우스 이동이 클릭
-                            // 위치에 영향을 주지 않게 한다.
-    if (click->button == sf::Mouse::Button::Right)
-      mouse_button_down_[1] = click->position;
+    if (scene.fortress_.Builder().Tools().building &&
+        (click->button == sf::Mouse::Button::Left || click->button == sf::Mouse::Button::Right))
+      if (const auto cell = scene.BuildCell(click->position))
+        build_clicks_.push_back({click->position, *cell,
+                                click->button == sf::Mouse::Button::Left ? 0u : 1u});
   }
   if (const auto* wheel = event.getIf<sf::Event::MouseWheelScrolled>())
     pointer_pixel_ = wheel->position;  // 휠 이벤트에도 포인터 좌표가 있으므로
@@ -218,7 +214,7 @@ void PlayerInput::HandleEvent(
         scene.view_size_ /
         scene.camera_zoom_);  // 현재 카메라 중심을 기준으로 새 확대 배율과 뷰
                               // 크기를 적용한다.
-    // scene.SetCameraCenter(scene.camera_center_);
+    scene.SetCameraCenter(scene.camera_center_);
   }
 }
 
@@ -249,6 +245,20 @@ void PlayerInput::Update(PlayScene& scene,
     spdlog::info("Map camera speed: {} px/s", scene.camera_speed_);
   }
 
+  if (input.camera_direction != sf::Vector2f{})
+  {
+    scene.follow_fortress_ = false;
+    scene.SetCameraCenter(scene.camera_center_ +
+                          input.camera_direction.normalized() * scene.camera_speed_ * delta_seconds);
+  }
+  else if (input.follow_fortress)
+  {
+    scene.follow_fortress_ = true;
+    scene.FollowFortress();
+  }
+  else if (scene.follow_fortress_ && scene.fortress_.Position() != previous_position)
+    scene.FollowFortress();
+
   scene.player_ui_.UpdateOperationsHud(scene);
   scene.fortress_.Builder().SetPreviewCell(
       scene.fortress_.Builder().Tools().building && pointer_pixel_
@@ -264,26 +274,16 @@ void PlayerInput::ProcessMouseInput(
   if (!scene.player_ui_.ShowingGrowth() &&
       scene.fortress_.Builder().Tools().building)
   {
-    if (GetMouseButtonDown(0))
-      HandleBuildClick(scene, *GetMouseButtonDownPosition(0), true);
-    if (GetMouseButtonDown(1))
-      HandleBuildClick(scene, *GetMouseButtonDownPosition(1), false);
+    for (const auto& click : build_clicks_)
+      HandleBuildClick(scene, click.cell, click.button == 0);
   }
-  mouse_button_down_ = {};  // 처리 여부와 관계없이 클릭을 지워 다음 프레임에
-                            // 같은 입력이 다시 실행되지 않게 한다.
+  build_clicks_.clear();
 }
 
-void PlayerInput::HandleBuildClick(
-    PlayScene& scene, sf::Vector2i pixel,
-    bool place)  // 클릭 당시 창 좌표를 성채 타일로 바꾼다. place는 좌클릭이면
-                 // true, 우클릭이면 false다.
+void PlayerInput::HandleBuildClick(PlayScene& scene, sf::Vector2i cell, bool place)
 {
   auto& tools = scene.fortress_.Builder().Tools();
-  const auto cell = scene.BuildCell(pixel);
   scene.fortress_.Builder().SetPreviewCell(cell);
-  if (!cell)
-    return;  // UI 위처럼 건설 타일로 변환할 수 없는 위치에서는 건설 명령을
-             // 실행하지 않는다.
 
   if (tools.placing_platform)  // 발판은 좌클릭 두 번으로 범위를 정하고,
                                // 우클릭으로 지정 중인 범위를 취소한다.
@@ -298,7 +298,7 @@ void PlayerInput::HandleBuildClick(
     else
     {
       const auto result = scene.fortress_.Builder().BuildPlatform(
-          scene.fortress_, *tools.platform_start, *cell);
+          scene.fortress_, *tools.platform_start, cell);
       scene.player_ui_.SetBuildMessage(result);
       if (result == "Platform built")
         tools.platform_start
@@ -311,14 +311,14 @@ void PlayerInput::HandleBuildClick(
   if (tools.editing_hull)  // 선체 편집 중에는 블록을 배치하거나 제거한다. 일반
                            // 건설에서는 모듈을 설치하거나 철거한다.
     scene.player_ui_.SetBuildMessage(
-        scene.fortress_.Builder().EditHull(scene.fortress_, *cell, place));
+        scene.fortress_.Builder().EditHull(scene.fortress_, cell, place));
   else if (place)
     scene.player_ui_.SetBuildMessage(
         scene.fortress_.Builder().Build(
-        scene.fortress_, ModuleCatalog()[tools.selected_module], *cell));
+        scene.fortress_, ModuleCatalog()[tools.selected_module], cell));
   else
     scene.player_ui_.SetBuildMessage(
-        scene.fortress_.Builder().RemoveModule(scene.fortress_, *cell));
+        scene.fortress_.Builder().RemoveModule(scene.fortress_, cell));
 }
 
 }  // namespace game

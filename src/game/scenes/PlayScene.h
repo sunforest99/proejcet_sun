@@ -42,7 +42,7 @@ class PlayScene final : public framework::Scene  // 성채와 월드를 소유�
   friend class PlayerInput;
   friend class PlayerUI;
 
-  void SetCameraCenter();  // 뷰 중심과 주변 청크 갱신.
+  void SetCameraCenter(sf::Vector2f center);  // 뷰 중심과 주변 청크 갱신.
   void FollowFortress();                    // 카메라를 성채에 맞춰 이동.
   [[nodiscard]] std::optional<sf::Vector2i> BuildCell(sf::Vector2i pixel) const;  // 창에서 클릭한 위치를 성채의 타일 좌표로 변환.
 

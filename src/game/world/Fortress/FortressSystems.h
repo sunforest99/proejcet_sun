@@ -69,6 +69,7 @@ struct ModuleSpec                           // 카탈로그에 정의된 모듈 
   ConstructionCost cost;                    // 건설 비용을 내고도 재고가 충분한지 확인, 건설 비용을 재고에서 차감, 건설이 취소되거나 철거될 때 재료 반환과 건설 HUD가 사용한다.
   sf::IntRect sprite;                       // 화면 그리기가 정적 모듈 이미지의 텍스처 영역에 사용한다.
   ModuleOperation operation;                // 운영 갱신과 모듈이 늘린 적재량을 포함한 보관 한도 계산이 모듈의 가동 조건, 생산량, 적재 한도를 읽는다.
+  float drive_force = 0.f;  // 작동 가능한 모듈이 성채에 더하는 구동력.
   bool buildable = true;                    // 입력 처리의 모듈 선택 순환과 모듈 설치를 막는 조건 확인에서 사용한다.
 };
 

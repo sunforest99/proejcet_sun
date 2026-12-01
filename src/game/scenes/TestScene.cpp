@@ -59,6 +59,56 @@ void CheckOperationsClock()
           "FortressSystems: the next 06:00 advances the day and settles taxes");
 }
 
+void CheckWaterCapacity()
+{
+  GameManager clock;
+  FortressSystems systems;
+  ModuleSpec producer{};
+  producer.operation.water_per_tick = 10.f;
+  ModuleSpec fuel_tank{};
+  fuel_tank.operation.fuel_capacity = 100.f;
+  const std::vector<const ModuleSpec*> modules{&producer, &fuel_tank};
+  const float capacity = systems.Capacity(modules);
+
+  systems.supplyStock_.water = capacity - 1.f;
+  systems.Advance(clock, 1.f, modules, 0.f);
+  Require(systems.supplyStock_.water == capacity,
+          "Water production uses cargo capacity even with a fuel tank");
+  systems.supplyStock_.water = capacity + 1.f;
+  systems.Advance(clock, 1.f, modules, 0.f);
+  Require(systems.supplyStock_.water == capacity + 1.f,
+          "Water already stored above capacity is preserved");
+}
+
+void CheckAnimationCycles()
+{
+  ModuleAnimation clip{};
+  clip.frame_size = {1, 1};
+  clip.columns = 30;
+  clip.frame_count = 11;
+  clip.fps = 2;
+  Require(clip.FrameAt(5.5).position.x == 0 && clip.FrameAt(60.0).position.x == 10,
+          "The 11-frame clip continues its own cycle across 60 seconds");
+  clip.frame_count = 30;
+  clip.fps = 15;
+  Require(clip.FrameAt(60.0).position.x == 0 && clip.FrameAt(61.0).position.x == 15,
+          "The 30-frame clip keeps its two-second cycle");
+}
+
+void CheckUndersideMount()
+{
+  FortressMap map;
+  ModuleSpec module{};
+  module.mount = Mount::Underside;
+  module.size = {1, 1};
+  Require(!map.PlacementIssue(module, {1, 3}).empty(),
+          "Underside modules cannot be installed inside the cabin");
+  Require(map.PlacementIssue(module, {1, map.Size().y}).empty(),
+          "Underside modules may touch the bottom of the hull");
+  Require(!map.PlacementIssue(module, {map.Size().x, map.Size().y - 1}).empty(),
+          "Side contact does not count as an underside mount");
+}
+
 sf::Image Render(PlayScene& scene, sf::RenderTexture& target)
 {
   target.clear();
@@ -113,6 +163,23 @@ void CheckPlayerScene(framework::Game& game)
   scene.Update(0.f);
   Require(SameBuildHud(before_click, Render(scene, target)),
           "PlayerInput: a consumed click does not restore a cleared build message");
+
+  press(Key::N);
+  scene.Update(0.f);
+  const auto waiting_for_first = Render(scene, target);
+  press(Key::B);
+  scene.OnEvent(sf::Event::MouseButtonPressed{sf::Mouse::Button::Left, pointer});
+  press(Key::B);
+  scene.Update(0.f);
+  Require(SameBuildHud(waiting_for_first, Render(scene, target)),
+          "Opening build mode does not replay an earlier click");
+
+  scene.OnEvent(sf::Event::MouseButtonPressed{sf::Mouse::Button::Right, pointer});
+  scene.OnEvent(sf::Event::MouseButtonPressed{sf::Mouse::Button::Left, pointer});
+  scene.Update(0.f);
+  Require(!SameBuildHud(waiting_for_first, Render(scene, target)),
+          "A right click followed by a left click leaves a platform start");
+
 }
 }  // namespace
 
@@ -120,6 +187,9 @@ void TestScene::RunChecks(framework::Game& game)
 {
   CheckFortressBuild();
   CheckOperationsClock();
+  CheckWaterCapacity();
+  CheckAnimationCycles();
+  CheckUndersideMount();
   CheckPlayerScene(game);
   spdlog::info("TestScene: construction, time, input and HUD checks passed");
 }

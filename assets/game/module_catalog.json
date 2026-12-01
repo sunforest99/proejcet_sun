@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "modules": {
     "airlock_door": {
       "display_name": "문 · 에어록",
@@ -715,6 +715,7 @@
       "height": 3,
       "mount": "interior",
       "mass_t": 28.0,
+      "drive_force": 400,
       "power": 0,
       "crew": 2,
       "hp": 360,

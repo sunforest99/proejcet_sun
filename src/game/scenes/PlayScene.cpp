@@ -15,6 +15,7 @@
 #include "framework/Game.h"
 #include "framework/UICamera.h"
 #include "game/GameManager.h"
+#include "game/world/WorldGenerator.h"
 
 namespace game
 {
@@ -58,8 +59,7 @@ PlayScene::PlayScene(
       u8"\ubc30\uae09");
   const auto& start = world_.Spawn();  // 시작 위치.
   player_ui_.UpdateDriveHud(*this);
-  // FollowFortress();
-  SetCameraCenter();
+  FollowFortress();
 
   player_input_.Bind(game_.GetInput());
 
@@ -102,14 +102,20 @@ void PlayScene::Update(
   player_input_.Update(*this, delta_seconds);
 }
 
-void PlayScene::SetCameraCenter()
+void PlayScene::FollowFortress()
 {
-  const auto view_size = view_size_ / camera_zoom_;  // 카메라가 보는 영역 크기.
-  float x = fortress_.Position().x + (fortress_.Size().x / 2);
-  float y = fortress_.Position().y + (fortress_.Size().y / 2);
+  SetCameraCenter(fortress_.Position() + fortress_.Size() / 2.f);
+}
 
-  world_.UpdateVisible({x, y}, view_size);
-  camera_.Follow({x, y});
+void PlayScene::SetCameraCenter(sf::Vector2f center)
+{
+  const auto view_size = view_size_ / camera_zoom_;
+  const float half_height = view_size.y / 2.f;
+  const float world_height = WorldGenerator::kWorldRows * TileGrid::kTileSize;
+  center.y = std::clamp(center.y, half_height, std::max(half_height, world_height - half_height));
+  camera_center_ = center;
+  world_.UpdateVisible(camera_center_, view_size);
+  camera_.Follow(camera_center_);
 }
 
 void PlayScene::Draw(sf::RenderTarget& target)

@@ -38,7 +38,8 @@ FortressArt LoadFortressArt(framework::Resources& resources)  // JSON의 프레�
         clip.frame_count <= 0 || clip.fps <= 0 || clip.footprint.size.x <= 0 ||
         clip.footprint.size.y <= 0 ||
         !sf::IntRect({}, clip.frame_size).contains(clip.footprint.position) ||
-        !sf::IntRect({}, clip.frame_size).contains(clip.footprint.position + clip.footprint.size - sf::Vector2i(1, 1)))
+        clip.footprint.size.x > clip.frame_size.x - clip.footprint.position.x ||
+        clip.footprint.size.y > clip.frame_size.y - clip.footprint.position.y)
       source.Fail("invalid module animation: " + module_id);
     clip.sheet = &resources.GetTexture("module_animation/" + sheet_file);
     const auto sheet = sf::Vector2i(clip.sheet->getSize());  // 프레임 이미지 모음이며 다음 처리 조건을 판단할 때 읽는다.
@@ -63,6 +64,6 @@ FortressAnimation::FortressAnimation(framework::Resources& resources)
 
 void FortressAnimation::Update(float delta_seconds)
 {
-  art_.animation_time = std::fmod(art_.animation_time + std::max(0.f, delta_seconds), 60.f);
+  art_.animation_time = art_.animation_time + std::max(0.f, delta_seconds);
 }
 }  // namespace game

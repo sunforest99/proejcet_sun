@@ -11,11 +11,17 @@ namespace game
 FortressBuild::FortressBuild()
 {
   const auto& catalog = ModuleCatalog();
-  tools_.selected_module = static_cast<std::size_t>(&ModuleById("dozer_plow") - catalog.data());
+  const auto preferred = std::find_if(catalog.begin(), catalog.end(),
+                                      [](const ModuleSpec& spec) { return spec.id == "dozer_plow" && spec.buildable; });
+  const auto selected = preferred != catalog.end() ? preferred
+      : std::find_if(catalog.begin(), catalog.end(), [](const ModuleSpec& spec) { return spec.buildable; });
+  if (selected != catalog.end())
+    tools_.selected_module = static_cast<std::size_t>(selected - catalog.begin());
 }
 
 std::string_view FortressBuild::Build(Fortress& fortress, const ModuleSpec& spec, sf::Vector2i cell)  // 입력 처리에서 일반 모듈 설치 클릭을 처리할 때 호출한다.
 {
+  if (&fortress.Builder() != this) return "Construction belongs to another fortress";
   if (const auto issue = BuildIssue(fortress, spec, cell); !issue.empty()) return issue;  // 작업을 막는 이유.
   fortress.systems_.Pay(spec);
   build_job_ = {&spec, cell, 3.f * spec.size.x * spec.size.y};

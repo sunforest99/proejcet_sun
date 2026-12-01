@@ -17,9 +17,9 @@
 
 namespace game
 {
-sf::IntRect ModuleAnimation::FrameAt(float seconds) const  // 화면 그리기에서 재생 시간에 해당하는 프레임의 텍스처 영역을 선택한다.
+sf::IntRect ModuleAnimation::FrameAt(double seconds) const  // 화면 그리기에서 재생 시간에 해당하는 프레임의 텍스처 영역을 선택한다.
 {
-  const auto frame = static_cast<int>(std::floor(seconds * fps)) % frame_count;  // 프레임이며 호출 결과를 만드는 데 쓴다.
+  const auto frame = static_cast<int>(std::fmod(std::floor(seconds * fps), frame_count));  // 프레임이며 호출 결과를 만드는 데 쓴다.
   return {{(frame % columns) * frame_size.x, (frame / columns) * frame_size.y},
           frame_size};
 }
@@ -190,7 +190,11 @@ TileGrid FortressMap::AccessMap(const TileGrid& hull) const  // 입구에서 걸
 bool FortressMap::DeckReachable(int deck) const  // 입구에서 접근 가능한 층 수 계산의 접근 가능 층 집계와 선체 연결을 유지할 수 있으면 설치 모듈 제거의 계단 철거 검사가 사용한다.
 {
   if (deck < 0 || deck >= DeckCount()) return false;
-  const auto access = AccessMap(grid_);     // 도달 가능한 칸을 표시한 격자이며 다음 처리 조건을 판단할 때 읽는다.
+  return DeckReachable(deck, AccessMap(grid_));
+}
+
+bool FortressMap::DeckReachable(int deck, const TileGrid& access) const
+{
   const int y = (DeckCount() - 1 - deck) * 4 + 3;  // 세로 위치이며 다음 처리 조건을 판단할 때 읽는다.
   for (int x = decks_[deck].x + 1; x <= decks_[deck].y; ++x)  // 가로 위치이며 다음 처리 조건을 판단할 때 읽는다.
     if (access.Get({x, y}) == Tile::Hull) return true;
@@ -199,14 +203,20 @@ bool FortressMap::DeckReachable(int deck) const  // 입구에서 접근 가능�
 
 int FortressMap::ReachableDecks() const     // 디버그 문구 작성에서 성채의 접근 가능 층 수를 표시할 때 호출한다.
 {
-  int count = 0;                            // 개수이며 호출 결과를 만드는 데 쓴다.
-  for (int deck = 0; deck < DeckCount(); ++deck) count += DeckReachable(deck);  // 성채 층.
+  const auto access = AccessMap(grid_);
+  int count = 0;
+  for (int deck = 0; deck < DeckCount(); ++deck) count += DeckReachable(deck, access);  // 성채 층.
   return count;
 }
 
 std::vector<bool> FortressMap::ModuleAccessibility() const  // 모듈 정보 갱신이 운영할 수 있는 모듈을 판단할 때 호출한다.
 {
-  const auto access = AccessMap(grid_);     // 도달 가능한 칸을 표시한 격자.
+  return ModuleAccessibility(grid_);
+}
+
+std::vector<bool> FortressMap::ModuleAccessibility(const TileGrid& hull) const
+{
+  const auto access = AccessMap(hull);
   std::vector<bool> accessibility;          // 모듈별 접근 가능 여부이며 호출 결과를 만드는 데 쓴다.
   accessibility.reserve(modules_.size());
   for (const auto& module : modules_)       // 모듈이며 다음 처리 조건을 판단할 때 읽는다.
@@ -435,7 +445,12 @@ std::string_view FortressMap::HullEditIssue(sf::Vector2i cell, bool place) const
   if (SupportsModule(cell)) return "Supports an installed module";
   auto trial = grid_;                       // 규칙 검사용 시험 상태이며 호출 결과를 만드는 데 쓴다.
   trial.Set(cell, Tile::Empty);
-  return HullConnected(trial) ? std::string_view{} : "Would disconnect the hull";
+  if (!HullConnected(trial)) return "Would disconnect the hull";
+  const auto before = ModuleAccessibility();
+  const auto after = ModuleAccessibility(trial);
+  for (std::size_t index = 0; index < before.size(); ++index)
+    if (before[index] && !after[index]) return "Would block access to an installed module";
+  return {};
 }
 
 void FortressMap::EditHull(sf::Vector2i cell, bool place)  // 선체 블록을 배치 또는 제거.
@@ -465,14 +480,16 @@ std::string_view FortressMap::PlacePlatform(sf::Vector2i first, sf::Vector2i las
 
   int contact = first.x;                    // Start at the point touching the existing structure, then grow along the row.
   while (contact < last.x && !HasAttachment({{contact, first.y}, {1, 1}})) ++contact;
+  auto trial = *this;
   for (int direction : {1, -1})             // 이동 방향.
     for (int x = direction > 0 ? contact : contact - 1;  // 가로 위치.
          x >= first.x && x <= last.x; x += direction)
     {
       const sf::Vector2i cell{x, first.y};  // 타일 칸이며 다음 처리 조건을 판단할 때 읽는다.
-      if (const auto issue = HullEditIssue(cell, true); !issue.empty()) return issue;  // 작업을 막는 이유.
-      EditHull(cell, true);
+      if (const auto issue = trial.HullEditIssue(cell, true); !issue.empty()) return issue;  // 작업을 막는 이유.
+      trial.EditHull(cell, true);
     }
+  *this = std::move(trial);
   return {};
 }
 
@@ -543,6 +560,15 @@ std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2
       if (spec.mount == Mount::Roof && (in_room || open_between_decks))
         return "Roof module must be outside the hull";
     }
+
+  if (spec.mount == Mount::Underside)
+  {
+    if (cell.y < Size().y) return "Underside module must be below the hull";
+    bool supported = false;
+    for (int x = cell.x; x < cell.x + spec.size.x; ++x)
+      supported |= HasBlock({x, cell.y - 1});
+    if (!supported) return "Underside module needs hull contact above";
+  }
 
   if (!HasAttachment(area)) return "Needs face contact with the fortress";
   if (spec.id == "ladder_stairs" && cell.y > 1 &&
