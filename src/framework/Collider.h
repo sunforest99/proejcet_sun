@@ -14,42 +14,42 @@
 
 namespace framework
 {
-class Collider
+class Collider                              // 객체의 충돌 영역과 접촉 종류를 정의한다.
 {
  public:
-  enum class Mode
+  enum class Mode                           // 충돌이 이동을 막을지 겹침만 확인할지 구분한다.
   {
-    Solid,
-    Trigger
+    Solid,                                  // 통과를 막는 고체.
+    Trigger                                 // 겹침을 보고하는 트리거.
   };
-  enum class Contact
+  enum class Contact                        // 서로 겹친 영역의 충돌 분류다.
   {
-    None,
-    Solid,
-    Trigger
+    None,                                   // 접촉 없음.
+    Solid,                                  // 통과를 막는 고체.
+    Trigger                                 // 겹침을 보고하는 트리거.
   };
 
-  explicit Collider(sf::FloatRect local_bounds, Mode mode = Mode::Solid)
+  explicit Collider(sf::FloatRect local_bounds, Mode mode = Mode::Solid)  // 객체 원점 기준 충돌 영역과 접촉 모드를 지정한다.
       : local_bounds_(local_bounds), mode_(mode)
   {
   }
 
-  [[nodiscard]] sf::FloatRect GetWorldBounds(const Transform& transform) const
+  [[nodiscard]] sf::FloatRect GetWorldBounds(const Transform& transform) const  // 로컬 충돌 영역을 월드 좌표의 사각형으로 변환.
   {
     return transform.getTransform().transformRect(local_bounds_);
   }
 
-  [[nodiscard]] bool Overlaps(const Transform& transform, const Collider& other,
-                              const Transform& otherTransform) const
+  [[nodiscard]] bool Overlaps(const Transform& transform, const Collider& other,  // 두 물체의 월드 충돌 영역이 겹치는지 확인.
+                              const Transform& otherTransform) const  // 비교할 상대 좌표 변환.
   {
     return GetWorldBounds(transform)
         .findIntersection(other.GetWorldBounds(otherTransform))
         .has_value();
   }
 
-  [[nodiscard]] Contact GetContact(const Transform& transform,
-                                   const Collider& other,
-                                   const Transform& other_transform) const
+  [[nodiscard]] Contact GetContact(const Transform& transform,  // 두 충돌 영역의 접촉 종류 판별.
+                                   const Collider& other,  // 비교할 상대.
+                                   const Transform& other_transform) const  // 비교할 상대 좌표 변환.
   {
     if (!Overlaps(transform, other, other_transform)) return Contact::None;
 
@@ -59,8 +59,8 @@ class Collider
   }
 
  private:
-  sf::FloatRect local_bounds_;
-  Mode mode_;
+  sf::FloatRect local_bounds_;              // 청크 또는 성채 내부 좌표 영역 경계.
+  Mode mode_;                               // 현재 모드.
 };
 }  // namespace framework
 

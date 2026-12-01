@@ -14,17 +14,17 @@
 
 namespace framework
 {
-class Physics
+class Physics                               // 속도와 가속도를 관리한다.
 {
  public:
-  sf::Vector2f velocity_{};
-  sf::Vector2f acceleration_{};
+  sf::Vector2f velocity_{};                 // 속도.
+  sf::Vector2f acceleration_{};             // 가속도.
 
-  void Update(Transform& transform, float deltaSeconds)
+  void Update(Transform& transform, float deltaSeconds)  // 이번 프레임의 상태 갱신.
   {
     transform.move(GetStep(deltaSeconds));
   }
-  [[nodiscard]] sf::Vector2f GetStep(float delta_seconds)
+  [[nodiscard]] sf::Vector2f GetStep(float delta_seconds)  // 가속도와 경과 시간으로 이동량 계산.
   {
     velocity_ += acceleration_ * delta_seconds;
     return velocity_ * delta_seconds;

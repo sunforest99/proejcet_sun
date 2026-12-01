@@ -11,7 +11,7 @@
 
 namespace framework
 {
-using Transform = sf::Transformable;
+using Transform = sf::Transformable;        // 위치·회전·배율을 관리하는 SFML 타입의 별칭이다.
 }  // namespace framework
 
 #endif
