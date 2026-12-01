@@ -17,34 +17,34 @@
 
 namespace framework
 {
-class TriggerTracker
+class TriggerTracker                        // 물체가 겹치기 시작했는지, 유지되는지, 벗어났는지 추적한다.
 {
  public:
-  using Id = std::uint64_t;
-  enum class Phase
+  using Id = std::uint64_t;                 // 트리거에서 객체 하나를 구분하는 정수 ID다.
+  enum class Phase                          // 겹침의 시작, 계속, 종료를 구분한다.
   {
-    Enter,
-    Stay,
-    Exit
+    Enter,                                  // 이번 갱신에 처음 겹침.
+    Stay,                                   // 직전 갱신부터 겹침 유지.
+    Exit                                    // 이번 갱신에 겹침 종료.
   };
 
-  struct Event
+  struct Event                              // 충돌 쌍의 두 ID와 접촉 단계를 담는다.
   {
-    Id first;
-    Id second;
-    Phase phase;
+    Id first;                               // 첫 번째.
+    Id second;                              // 두 번째.
+    Phase phase;                            // 진입·유지·이탈 단계.
   };
 
-  void Observe(Id first, const Collider& first_collider,
-               const Transform& first_transform, Id second,
-               const Collider& second_collider,
-               const Transform& second_transform);
-  [[nodiscard]] std::vector<Event> FinishStep();
+  void Observe(Id first, const Collider& first_collider,  // 이번 물리 갱신의 트리거 겹침 기록.
+               const Transform& first_transform, Id second,  // 첫 번째 좌표 변환. 두 번째.
+               const Collider& second_collider,  // 두 번째 충돌 판정 영역.
+               const Transform& second_transform);  // 두 번째 좌표 변환.
+  [[nodiscard]] std::vector<Event> FinishStep();  // 이번 겹침과 지난 겹침을 비교해 진입·유지·이탈 이벤트 생성.
 
  private:
-  using Pair = std::pair<Id, Id>;
-  std::set<Pair> previous_;
-  std::set<Pair> current_;
+  using Pair = std::pair<Id, Id>;           // 한 번의 트리거 검사에 참여하는 두 객체의 ID를 갖는다.
+  std::set<Pair> previous_;                 // 직전.
+  std::set<Pair> current_;                  // 현재.
 };
 }  // namespace framework
 

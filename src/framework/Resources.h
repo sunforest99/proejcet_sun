@@ -16,23 +16,23 @@
 
 namespace framework
 {
-class Resources
+class Resources                             // 파일 경로별로 SFML 리소스를 보관하는 캐시다.
 {
  public:
-  explicit Resources(std::filesystem::path root = {});
-  void Clear();
+  explicit Resources(std::filesystem::path root = {});  // 리소스를 조회할 기준 폴더를 보관한다.
+  void Clear();                             // 캐시에 보관한 리소스 해제.
 
-  const sf::Texture& GetTexture(const std::filesystem::path& path);
-  const sf::Font& GetFont(const std::filesystem::path& path);
-  const sf::SoundBuffer& GetSoundBuffer(const std::filesystem::path& path);
-  [[nodiscard]] std::filesystem::path Resolve(
-      const std::filesystem::path& path) const;
+  const sf::Texture& GetTexture(const std::filesystem::path& path);  // 캐시에서 텍스처를 조회하거나 로드.
+  const sf::Font& GetFont(const std::filesystem::path& path);  // 캐시에서 폰트를 조회하거나 로드.
+  const sf::SoundBuffer& GetSoundBuffer(const std::filesystem::path& path);  // 캐시에서 효과음 버퍼를 조회하거나 로드.
+  [[nodiscard]] std::filesystem::path Resolve(  // 자산 기준 경로와 상대 경로를 결합.
+      const std::filesystem::path& path) const;  // 파일 경로.
 
  private:
-  std::filesystem::path root_;
-  std::map<std::filesystem::path, sf::Texture> textures_;
-  std::map<std::filesystem::path, sf::Font> fonts_;
-  std::map<std::filesystem::path, sf::SoundBuffer> sounds_;
+  std::filesystem::path root_;              // 리소스 상대 경로를 찾을 기준 폴더.
+  std::map<std::filesystem::path, sf::Texture> textures_;  // 텍스처 목록.
+  std::map<std::filesystem::path, sf::Font> fonts_;  // 폰트 목록.
+  std::map<std::filesystem::path, sf::SoundBuffer> sounds_;  // 효과음 캐시.
 };
 }  // namespace framework
 

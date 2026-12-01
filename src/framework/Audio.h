@@ -14,28 +14,28 @@
 
 namespace framework
 {
-class Audio
+class Audio                                 // 짧은 효과음의 버퍼와 재생 상태를 함께 보관한다.
 {
  public:
-  using Music = sf::Music;
+  using Music = sf::Music;                  // 긴 음원을 스트리밍하는 SFML 타입의 별칭이다.
 
-  explicit Audio(const std::filesystem::path& path)
+  explicit Audio(const std::filesystem::path& path)  // 효과음 파일을 읽고 재생 객체에 연결한다.
       : buffer_(path), sound_(buffer_)
   {
   }
 
-  Audio(const Audio&) = delete;
-  Audio& operator=(const Audio&) = delete;
+  Audio(const Audio&) = delete;             // 효과음 파일을 읽고 재생 객체에 연결한다.
+  Audio& operator=(const Audio&) = delete;  // 효과음 버퍼와 재생 객체의 참조 수명을 지키기 위해 복사 대입을 금지한다.
 
-  void Play() { sound_.play(); }
-  void Pause() { sound_.pause(); }
-  void Stop() { sound_.stop(); }
-  void SetVolume(float volume) { sound_.setVolume(volume); }
-  void SetLooping(bool loop) { sound_.setLooping(loop); }
+  void Play() { sound_.play(); }            // 클립 재생 시작.
+  void Pause() { sound_.pause(); }          // 효과음 일시정지.
+  void Stop() { sound_.stop(); }            // 효과음 재생 정지.
+  void SetVolume(float volume) { sound_.setVolume(volume); }  // 효과음 볼륨 설정.
+  void SetLooping(bool loop) { sound_.setLooping(loop); }  // 효과음 반복 설정.
 
  private:
-  sf::SoundBuffer buffer_;
-  sf::Sound sound_;
+  sf::SoundBuffer buffer_;                  // 효과음 재생 객체가 참조하는 실제 음원 데이터.
+  sf::Sound sound_;                         // 재생·정지·볼륨 조작을 받는 SFML 효과음 객체.
 };
 }  // namespace framework
 

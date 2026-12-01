@@ -14,13 +14,13 @@
 
 namespace framework
 {
-class SaveData
+class SaveData                              // 문자열 이름과 값을 파일에 저장하는 객체다.
 {
  public:
-  std::map<std::string, std::string> values_;
+  std::map<std::string, std::string> values_;  // 읽은 값 목록.
 
-  [[nodiscard]] bool Save(const std::filesystem::path& path) const;
-  [[nodiscard]] bool Load(const std::filesystem::path& path);
+  [[nodiscard]] bool Save(const std::filesystem::path& path) const;  // 문자열 데이터를 임시 파일을 거쳐 저장.
+  [[nodiscard]] bool Load(const std::filesystem::path& path);  // 파일의 형식을 검증해 저장했던 값을 복원한다.
 };
 }  // namespace framework
 

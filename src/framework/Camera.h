@@ -17,25 +17,25 @@
 
 namespace framework
 {
-class Camera
+class Camera                                // 월드 좌표에서 카메라가 보여줄 사각형을 관리한다.
 {
  public:
-  explicit Camera(sf::FloatRect area) : view_(area) {}
+  explicit Camera(sf::FloatRect area) : view_(area) {}  // 처음 표시할 월드 영역을 지정한다.
 
-  void Follow(sf::Vector2f position) { view_.setCenter(position); }
+  void Follow(sf::Vector2f position) { view_.setCenter(position); }  // 월드 카메라 중심 이동.
 
-  void Zoom(float factor) { view_.zoom(factor); }
-  void SetSize(sf::Vector2f size) { view_.setSize(size); }
+  void Zoom(float factor) { view_.zoom(factor); }  // 월드 카메라 확대 배율 변경.
+  void SetSize(sf::Vector2f size) { view_.setSize(size); }  // 카메라가 볼 월드 영역의 크기 설정.
 
-  void Apply(sf::RenderTarget& target) const
+  void Apply(sf::RenderTarget& target) const  // 현재 상태를 그리기 대상에 적용.
   {
-    auto fitted = view_;
+    auto fitted = view_;                    // 창 크기에 맞춘 임시 뷰.
     fitted.setViewport(FitViewport(view_.getSize(), target.getSize()));
     target.setView(fitted);
   }
 
  private:
-  sf::View view_;
+  sf::View view_;                           // 카메라가 보는 영역.
 };
 }  // namespace framework
 
