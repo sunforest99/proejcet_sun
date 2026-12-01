@@ -2,6 +2,8 @@
 #define FORTRESSBUILD_H_
 
 #include <SFML/System/Vector2.hpp>
+#include <cstddef>
+#include <optional>
 #include <string_view>
 
 namespace game
@@ -13,6 +15,21 @@ struct ModuleSpec;
 class FortressBuild
 {
  public:
+  FortressBuild();
+
+  struct ToolState
+  {
+    std::size_t selected_module = 0;  // 모듈 카탈로그에서 현재 선택한 항목.
+    bool building = false;  // 플레이어가 건설 모드를 열었는지 표시.
+    bool editing_hull = false;  // 클릭으로 선체를 편집할지 결정.
+    bool placing_platform = false;  // 클릭 두 번으로 발판을 놓을지 결정.
+    std::optional<sf::Vector2i> platform_start;  // 발판의 첫 클릭 타일.
+  };
+
+  ToolState& Tools() { return tools_; }
+  [[nodiscard]] const ToolState& Tools() const { return tools_; }
+  [[nodiscard]] const std::optional<sf::Vector2i>& PreviewCell() const { return build_cell_; }
+  void SetPreviewCell(std::optional<sf::Vector2i> cell) { build_cell_ = cell; }
   [[nodiscard]] bool IsBuilding() const { return build_job_.spec != nullptr; }
   [[nodiscard]] float BuildSeconds() const;
   void Advance(Fortress& fortress, float seconds);
@@ -37,6 +54,8 @@ class FortressBuild
     float remaining = 0.f;             // 남은.
   };
 
+  ToolState tools_;
+  std::optional<sf::Vector2i> build_cell_;  // 커서가 가리키는 성채 로컬 타일.
   BuildJob build_job_{};  // 모듈 건설이 시작하고 성채 운영 진행이 남은 시간을
                           // 줄이며 공사 완료 처리가 설치하거나 환불한다.
 };

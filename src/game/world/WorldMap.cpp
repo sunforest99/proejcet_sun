@@ -157,6 +157,7 @@ WorldMap::WorldMap(std::uint32_t seed, sf::Vector2i fortress_size)  // 지형을
     start->prepared = true;
   }
   start_ = *start;
+  fortress_start_ = TileGrid::TileToWorld(start_.ground_cell + sf::Vector2i(1, -fortress_size_.y));
 }
 
 void WorldMap::UpdateVisible(sf::Vector2f center, sf::Vector2f view_size)  // 뷰에 닿는 청크에 한 청크 여유를 더해 보관한다. 시작 청크는 별도로 유지한다.

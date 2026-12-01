@@ -149,6 +149,7 @@ constexpr float kUpkeepPerModuleTile = 0.03f;  // 일일 유지비 당 모듈 �
 
 FortressSystems::FortressSystems()  // 시작 시점의 운영 재고를 채운다.
 {
+  (void)ModuleCatalog();  // 모듈 정의를 처음 사용할 때 공용 카탈로그를 불러온다.
   supplyStock_.fuel = 240.f;
   supplyStock_.food = 40.f;
   supplyStock_.water = 40.f;

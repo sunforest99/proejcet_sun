@@ -8,6 +8,12 @@
 namespace game
 {
 
+FortressBuild::FortressBuild()
+{
+  const auto& catalog = ModuleCatalog();
+  tools_.selected_module = static_cast<std::size_t>(&ModuleById("dozer_plow") - catalog.data());
+}
+
 std::string_view FortressBuild::Build(Fortress& fortress, const ModuleSpec& spec, sf::Vector2i cell)  // 입력 처리에서 일반 모듈 설치 클릭을 처리할 때 호출한다.
 {
   if (const auto issue = BuildIssue(fortress, spec, cell); !issue.empty()) return issue;  // 작업을 막는 이유.

@@ -23,7 +23,7 @@ class WorldMap                              // 시작 청크를 유지하고 화
  public:
   struct Start                              // 배치 기준 지면 타일과 주변 보급품 개수를 담는다. prepared는 시작점 검증을 위해 지형을 보정했는지 나타낸다.
   {
-    sf::Vector2i ground_cell;               // PlayScene이 시작 성채의 위치를 계산하고 WorldMap에서 관문 기준으로 사용한다.
+    sf::Vector2i ground_cell;               // 시작 성채의 위치를 계산하고 WorldMap에서 관문 기준으로 사용한다.
     int scrap;                              // 시작 구역에서 확보한 고철 타일 수이며 PlayScene 생성자의 로그와 테스트가 읽는다.
     int fuel;                               // 시작 구역에서 확보한 연료 타일 수이며 PlayScene 생성자의 로그와 테스트가 읽는다.
     bool prepared;                          // 생성자가 강제로 시작 지형을 준비했을 때 설정하고 열 전체에서 사용할 지표 시작점·끝점 계산이 보호 구역을 계산할 때 읽는다.
@@ -48,6 +48,7 @@ class WorldMap                              // 시작 청크를 유지하고 화
   explicit WorldMap(std::uint32_t seed, sf::Vector2i fortress_size = {6, 5});  // 지형을 생성하고 성채를 배치할 수 있는 시작점을 고른다.
   [[nodiscard]] const TileGrid& Grid() const { return grid_; }  // 카메라가 멀어져도 메모리에 남는 시작 청크를 돌려준다.
   [[nodiscard]] const Start& Spawn() const { return start_; }  // 시작 위치 조회.
+  [[nodiscard]] sf::Vector2f FortressStart() const { return fortress_start_; }
   void UpdateVisible(sf::Vector2f center, sf::Vector2f view_size);  // 카메라 근처 청크만 메모리에 유지.
   [[nodiscard]] std::optional<Tile> LoadedTile(sf::Vector2i cell) const;  // 메모리에 있는 타일에 채굴 상태를 반영해 조회.
   [[nodiscard]] std::optional<Tile> MineTile(sf::Vector2i cell);  // 타일의 채굴 위치를 기록하고 원래 자원 반환.
@@ -74,6 +75,7 @@ class WorldMap                              // 시작 청크를 유지하고 화
 
   std::map<Chunk, TileGrid> nearby_;        // 카메라가 움직일 때 주변 청크를 추가하거나 제거한다. 타일을 찾을 때 이 목록을 조회한다.
   std::set<std::pair<int, int>> mined_cells_;  // 타일의 채굴 위치를 기록하고 원래 자원 반환에서 기록하며 채굴과 관문 상태를 원래 타일에 반영과 열 전체에서 사용할 지표 시작점·끝점 계산이 읽는다.
+  sf::Vector2f fortress_start_{};  // 시작 성채의 월드 좌표.
   Start start_{};                           // 생성자가 정하고 시작 위치 조회를 통해 PlayScene이 시작 좌표를 얻는다.
 
   std::optional<int> gate_column_;          // 초기 이동을 막는 지형이 활성화된 경우 해당 지표 열을 기록한다.
