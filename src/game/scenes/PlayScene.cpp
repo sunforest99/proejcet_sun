@@ -6,6 +6,9 @@
 #include <spdlog/spdlog.h>
 
 #include <SFML/Graphics/Color.hpp>
+#include <SFML/Window/Event.hpp>
+#include <SFML/Window/Keyboard.hpp>
+#include <memory>
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <algorithm>
@@ -15,6 +18,8 @@
 #include "framework/Game.h"
 #include "framework/UICamera.h"
 #include "game/GameManager.h"
+#include "game/JourneySave.h"
+#include "MenuScene.h"
 #include "game/world/WorldGenerator.h"
 
 namespace game
@@ -45,6 +50,9 @@ PlayScene::PlayScene(
       terrain_atlas_(game.GetResources().GetTexture("atlas_terrain.png")),
       fortress_(world_.FortressStart(), 240.f, GetFuelMode(),
                 FortressMap::Haejin(), Fortress::Drive::Quadruped),
+      journey_(world_.FortressStart().x),
+      patrol_raid_(seed),
+      seed_(seed),
       player_ui_(game.GetResources(), !fractional_zoom_for_tests_)
 {
   world_.EnableFirstGate();
@@ -52,6 +60,7 @@ PlayScene::PlayScene(
   clock.day = 1;
   clock.minute = 360;
   fortress_.EnableOperations();
+  starting_hull_ = fortress_.HullBlockCount();
   spdlog::info(
       u8"A/D \uc774\ub3d9 | E \uc815\ubc15 | C \ubcf4\uae09 | F \ucd94\uc801 | "
       u8"G \uad6c\ub3d9 | V \uc131\uc7a5 | B \uac74\uc124 | H \uc120\uccb4 | N "
@@ -70,6 +79,24 @@ PlayScene::PlayScene(
 
 void PlayScene::OnEvent(const sf::Event& event)
 {
+  if (journey_run_.Result())
+  {
+    if (const auto* key = event.getIf<sf::Event::KeyPressed>())
+    {
+      if (key->scancode == sf::Keyboard::Scancode::Escape)
+        game_.ChangeScene(std::make_unique<MenuScene>(game_));
+      if (key->scancode == sf::Keyboard::Scancode::Enter &&
+          journey_run_.Result()->outcome == JourneyOutcome::ReachedBoundary)
+      {
+        (void)journey_run_.Continue();
+        leg_net_ = 0.f;
+        leg_start_hull_hits_ = patrol_raid_.HullHits();
+        leg_start_module_damage_ = patrol_raid_.ModuleDamage();
+        LogJourneyEvent("leg_started");
+      }
+    }
+    return;
+  }
   player_input_.HandleEvent(*this, event);
 }
 
@@ -98,8 +125,90 @@ void PlayScene::Update(
                           // 이벤트·갱신·렌더링 루프 실행이 이벤트를 전달한 뒤
                           // 매 프레임 호출한다.
 {
+  if (journey_run_.Result()) return;
+  const int previous_day = GameManager::getInsetance().day;
+  const auto previous_mode = fortress_.Mode();
+  const auto previous_raid = patrol_raid_.CurrentPhase();
   fortress_animation_.Update(delta_seconds);
   player_input_.Update(*this, delta_seconds);
+  UpdateJourney(previous_day, previous_mode, previous_raid);
+}
+
+void PlayScene::LogJourneyEvent(std::string_view event, const Json::Value& details)
+{
+  if (fractional_zoom_for_tests_) return;
+  auto path = JourneySave::DefaultPath();
+  path.replace_extension(".events.jsonl");
+  const auto& clock = GameManager::getInsetance();
+  if (!AppendJourneyEvent(path, seed_, clock.day, clock.minute, event, details))
+    spdlog::warn("Could not append journey event: {}", event);
+}
+
+void PlayScene::UpdateJourney(int previous_day, Fortress::State previous_mode,
+                              PatrolRaid::Phase previous_raid)
+{
+  const auto& clock = GameManager::getInsetance();
+  const auto& systems = fortress_.Systems();
+  if (fortress_.Mode() != previous_mode)
+  {
+    if (fortress_.Mode() == Fortress::State::Anchored) LogJourneyEvent("anchored");
+    if (fortress_.Mode() == Fortress::State::Travel) LogJourneyEvent("departed");
+  }
+  if (previous_raid != patrol_raid_.CurrentPhase())
+  {
+    if (patrol_raid_.CurrentPhase() == PatrolRaid::Phase::Warning)
+    {
+      LogJourneyEvent("raid_warning");
+      if (!fractional_zoom_for_tests_)
+      {
+        if (!raid_alert_) raid_alert_.emplace(game_.GetResources().GetSoundBuffer("checkpoint.wav"));
+        raid_alert_->play();
+      }
+    }
+    else if (patrol_raid_.CurrentPhase() == PatrolRaid::Phase::Attack)
+      LogJourneyEvent("raid_started");
+    else
+    {
+      Json::Value details;
+      details["repelled"] = patrol_raid_.LastResult() == PatrolRaid::Result::Repelled;
+      details["hull_hits"] = patrol_raid_.HullHits();
+      details["module_damage"] = patrol_raid_.ModuleDamage();
+      LogJourneyEvent("raid_ended", details);
+    }
+  }
+  if (clock.day > previous_day)
+  {
+    const auto& daily = systems.operations;
+    leg_net_ += daily.last_balance;
+    insolvent_days_ = systems.supplyStock_.money < -10.f * daily.last_upkeep ? insolvent_days_ + 1 : 0;
+    stranded_days_ = fortress_.Fuel() <= 0.f ? stranded_days_ + 1 : 0;
+    unrest_days_ = daily.satisfaction < 15 ? unrest_days_ + 1 : 0;
+
+    const JourneySample sample{journey_.LegProgressKm(), systems.Residents(), leg_net_,
+                                patrol_raid_.HullHits() - leg_start_hull_hits_, systems.supplyStock_,
+                              patrol_raid_.ModuleDamage() - leg_start_module_damage_};
+    Json::Value details = JourneyResultData(
+        JourneyResult{JourneyOutcome::ReachedBoundary, journey_run_.SaveState().leg, 0, sample});
+    details["satisfaction"] = daily.satisfaction;
+    details["daily_net"] = daily.last_balance;
+    LogJourneyEvent("daily_settlement", details);
+  }
+
+  std::optional<JourneyOutcome> failure;
+  if (fortress_.HullBlockCount() * 10 < starting_hull_ * 3) failure = JourneyOutcome::HullLost;
+  else if (systems.Residents() == 0) failure = JourneyOutcome::PopulationLost;
+  else if (insolvent_days_ >= 3) failure = JourneyOutcome::Bankruptcy;
+  else if (stranded_days_ >= 3) failure = JourneyOutcome::Stranded;
+  else if (unrest_days_ >= 3) failure = JourneyOutcome::Rebellion;
+
+  const int leg = journey_run_.SaveState().leg;
+  const bool reached = journey_.CurrentLeg() > leg;
+  const JourneySample sample{reached ? static_cast<float>(JourneyProgress::kLegKm) : journey_.LegProgressKm(),
+                              systems.Residents(), leg_net_,
+                              patrol_raid_.HullHits() - leg_start_hull_hits_, systems.supplyStock_,
+                              patrol_raid_.ModuleDamage() - leg_start_module_damage_};
+  if (journey_run_.Observe(clock.day, clock.minute, reached, sample, failure))
+    LogJourneyEvent("leg_result", JourneyResultData(*journey_run_.Result()));
 }
 
 void PlayScene::FollowFortress()
@@ -122,6 +231,11 @@ void PlayScene::Draw(sf::RenderTarget& target)
     const  // 게임 창의 이벤트·갱신·렌더링 루프 실행의 프레임 출력과 내장 검사의
            // 렌더 텍스처 검사에서 호출한다.
 {
+  if (journey_run_.Result())
+  {
+    player_ui_.DrawJourneyResult(*this, target);
+    return;
+  }
   if (player_ui_.ShowingGrowth())
   {
     player_ui_.DrawGrowth(*this, target);
@@ -136,9 +250,47 @@ void PlayScene::Draw(sf::RenderTarget& target)
   }
   world_.Draw(target, terrain_atlas_);
   fortress_.Draw(target, fortress_animation_.Art());
+  if (player_ui_.ShowingInterior())
+    fortress_.DrawInteriorMotion(target, fortress_animation_.Art().animation_time);
+  if (expedition_.Active())
+  {
+    sf::RectangleShape explorer({9.f, 18.f});
+    explorer.setOrigin({4.5f, 18.f});
+    explorer.setPosition(expedition_.Position());
+    explorer.setFillColor(sf::Color(247, 202, 118));
+    target.draw(explorer);
+    if (const auto& position = expedition_.PatrolPosition())
+    {
+      sf::RectangleShape scout({22.f, 9.f});
+      scout.setOrigin({11.f, 4.5f});
+      scout.setPosition(*position);
+      scout.setFillColor(sf::Color(220, 90, 88));
+      target.draw(scout);
+    }
+  }
+  if (patrol_raid_.CurrentPhase() == PatrolRaid::Phase::Attack)
+  {
+    const auto origin = fortress_.Position() + sf::Vector2f(fortress_.Size().x, 0.f);
+    sf::RectangleShape patrol({22.f, 9.f});
+    sf::RectangleShape health;
+    health.setFillColor(sf::Color(239, 185, 132));
+    patrol.setFillColor(sf::Color(220, 90, 88));
+    for (int index = 0; index < patrol_raid_.PatrolsLeft(); ++index)
+    {
+      const auto& enemy = patrol_raid_.Enemies()[index];
+      const bool flying = enemy.kind == PatrolRaid::Kind::Drone;
+      const float x = origin.x + 88.f + index * 47.f;
+      patrol.setSize(flying ? sf::Vector2f(22.f, 9.f) : sf::Vector2f(15.f, 19.f));
+      patrol.setPosition({x, flying ? origin.y - 38.f - (index % 2) * 23.f : world_.GroundAt(x) - 19.f});
+      target.draw(patrol);
+      health.setPosition(patrol.getPosition() - sf::Vector2f(0.f, 5.f));
+      health.setSize({patrol.getSize().x * enemy.hp / enemy.max_hp, 2.f});
+      target.draw(health);
+    }
+  }
   const auto& tools = fortress_.Builder().Tools();
   const auto& build_cell = fortress_.Builder().PreviewCell();
-  if (tools.building && build_cell)
+  if (!expedition_.Active() && tools.building && build_cell)
   {
     const auto& spec = ModuleCatalog()[tools.selected_module];  // 모듈 정의.
     auto origin = *build_cell;                                  // 좌표 원점.

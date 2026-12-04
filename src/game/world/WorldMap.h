@@ -55,14 +55,20 @@ class WorldMap                              // 시작 청크를 유지하고 화
   [[nodiscard]] Surface SurfaceAt(int column) const;  // 열 전체에서 사용할 지표 시작점·끝점 계산.
   [[nodiscard]] float GroundAt(float x) const;  // 특정 월드 X 좌표의 지면 높이 조회.
   void EnableFirstGate();                   // 시작 성채 오른쪽에 첫 관문 지형 적용.
+  [[nodiscard]] bool AtTradingPost(float x) const;
+  [[nodiscard]] float DistanceToNextTradingPost(float x) const;
+  [[nodiscard]] int SupplyYield(sf::Vector2i cell, Tile tile) const;
   [[nodiscard]] bool AtWater(float left, float right) const;  // 성채 아래의 수원 확인.
   [[nodiscard]] bool RubbleBetween(float left, float right) const;  // 진행 방향에 바퀴를 막는 잔해가 있는지 확인.
   [[nodiscard]] float RoughnessAt(float x) const;  // 지형 저항과 흔들림 계산에 쓰는 거칠기 조회.
   void Draw(sf::RenderTarget& target, const sf::Texture& terrain_atlas) const;  // 카메라가 보는 지형을 그린다.
 
  private:
+  friend class JourneySave;
   using Chunk = std::pair<int, int>;        // 청크의 가로·세로 인덱스 쌍이다.
 
+  [[nodiscard]] bool IsRouteColumn(int column) const;
+  [[nodiscard]] Tile RouteSupplyAt(int column) const;
   [[nodiscard]] int SurfaceRow(int column) const;  // 해당 열에 생성되는 기본 지표 행 계산.
   [[nodiscard]] Tile ApplyMining(sf::Vector2i cell, Tile tile) const;  // 채굴과 관문 상태를 원래 타일에 반영.
   [[nodiscard]] const TileGrid* FindChunk(Chunk chunk) const;  // 메모리에 있는 청크 조회.

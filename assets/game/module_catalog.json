@@ -2331,6 +2331,29 @@
         "height": 96
       }
     },
+    "oil_refinery": {
+      "display_name": "정제 설비",
+      "construction": "craft",
+      "operation": { "requires_anchor": true },
+      "width": 4,
+      "height": 3,
+      "mount": "interior",
+      "mass_t": 30.0,
+      "power": -8,
+      "crew": 3,
+      "hp": 400,
+      "cost": {
+        "scrap": 70,
+        "metal": 20,
+        "parts": 6
+      },
+      "atlas_rect": {
+        "x": 1353,
+        "y": 579,
+        "width": 128,
+        "height": 96
+      }
+    },
     "smoke_generator": {
       "display_name": "연막 발생기",
       "construction": "craft",

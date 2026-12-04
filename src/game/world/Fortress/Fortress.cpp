@@ -10,6 +10,7 @@
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Angle.hpp>
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "game/world/WorldMap.h"
@@ -78,11 +79,138 @@ void Fortress::Update(const WorldMap& world, float drive, float delta_seconds)
 
 void Fortress::ToggleDrive() { fortressMove_.ToggleDrive(*this); }
 void Fortress::SetDriveCondition(float condition) { fortressMove_.SetDriveCondition(condition); }
+int Fortress::FirePatrolDefense(int targets)
+{
+  auto& shells = systems_.supplyStock_.shells;
+  int hits = 0;
+  for (std::size_t index = 0; index < installed_specs_.size() && hits < targets && shells >= 1.f; ++index)
+  {
+    if (installed_specs_[index]->id != "autocannon" ||
+        systems_.Activity(index) != ModuleActivity::Running)
+      continue;
+    shells -= 1.f;
+    ++hits;
+  }
+  return hits;
+}
+
+Fortress::PatrolDamage Fortress::TakePatrolHit(bool target_module)
+{
+  if (target_module)
+  {
+    bool destroyed = false;
+    const int damage = map_.DamageExposedModule(25, destroyed);
+    if (destroyed) RefreshModules();
+    if (damage > 0) return {0, damage};
+  }
+
+  const auto size = map_.Size();
+  for (int y = 0; y < size.y - 2; ++y)
+    for (int x = size.x - 1; x >= 0; --x)
+      if (map_.Grid().Get({x, y}) == Tile::Hull && DamageHull({x, y}))
+        return {1, 0};
+  return {};
+}
+
+std::string_view Fortress::RepairModule(sf::Vector2i cell)
+{
+  if (!CanRepair()) return "Anchor before repairing modules";
+  const auto index = map_.ModuleIndexAt(cell);
+  if (!index) return "No module to repair";
+  const auto& module = map_.Modules()[*index];
+  if (module.hp == module.spec->hp) return "Module is already repaired";
+  if (systems_.supplyStock_.scrap < 1.f) return "Module repair needs one scrap";
+
+  const bool was_destroyed = module.hp == 0;
+  systems_.supplyStock_.scrap -= 1.f;
+  map_.RepairModule(*index, 25);
+  if (was_destroyed) RefreshModules();
+  return "Module repaired (up to 25 HP)";
+}
+
+float Fortress::ActiveModuleNoise() const
+{
+  float noise = 0.f;
+  for (std::size_t index = 0; index < installed_specs_.size(); ++index)
+  {
+    const auto& spec = *installed_specs_[index];
+    if (systems_.Activity(index) != ModuleActivity::Running) continue;
+    if (spec.operation.fuel_per_tick > 0.f || spec.id == "smelter" ||
+        spec.id == "assembly_workshop" || spec.id == "oil_refinery")
+      noise += 5.f;
+  }
+  return noise;
+}
+
+float Fortress::ActiveModuleLighting() const
+{
+  float light = 0.f;
+  for (std::size_t index = 0; index < installed_specs_.size(); ++index)
+    if (systems_.Activity(index) == ModuleActivity::Running &&
+        (installed_specs_[index]->id == "light_tower" || installed_specs_[index]->id == "oil_lantern"))
+      light += 5.f;
+  return light;
+}
+
 bool Fortress::DamageHull(sf::Vector2i cell)
 {
   if (!map_.DamageHull(cell)) return false;
   RefreshModules();
   return true;
+}
+
+bool Fortress::HasAccessibleModule(std::string_view id) const
+{
+  for (std::size_t index = 0; index < installed_specs_.size(); ++index)
+    if (accessible_modules_[index] && installed_specs_[index]->id == id) return true;
+  return false;
+}
+
+std::string_view Fortress::BuyRouteFuel(const WorldMap& world)
+{
+  if (!CanRepair()) return "Anchor before buying fuel";
+  if (!world.AtTradingPost(Position().x)) return "Fuel is sold at marked route depots";
+  if (fortressMove_.GetFuelMode() == FuelMode::Fixed) return "Fuel is fixed";
+
+  auto& stock = systems_.supplyStock_;
+  constexpr float price = 2.f;
+  const float space = std::floor(SupplyCapacity(true) - stock.fuel);
+  if (space < 1.f) return "Fuel storage is full";
+  const float affordable = std::floor(stock.money / price);
+  if (affordable < 1.f) return "Fuel costs 2 cash per unit";
+  const float amount = std::min({10.f, affordable, space});
+  stock.fuel += amount;
+  stock.money -= amount * price;
+  return "Bought fuel for 2 cash per unit";
+}
+
+std::string_view Fortress::Trade(const WorldMap& world, bool buy_oil)
+{
+  if (!CanRepair()) return "Anchor before trading";
+  if (!HasAccessibleModule("trade_dock")) return "Trade requires a reachable dock";
+  if (!world.AtTradingPost(Position().x)) return "Trade requires a route stop";
+  auto& stock = systems_.supplyStock_;
+  if (buy_oil)
+  {
+    if (stock.money < 12.f) return "Buying crude oil requires 12 cash";
+    if (stock.crude_oil + 6.f > SupplyCapacity()) return "Crude oil storage is full";
+    stock.money -= 12.f;
+    stock.crude_oil += 6.f;
+    return "Bought 6 crude oil for 12 cash";
+  }
+
+  if (stock.scrap < 10.f) return "Selling requires 10 scrap";
+  stock.scrap -= 10.f;
+  stock.money += 8.f;
+  return "Sold 10 scrap for 8 cash";
+}
+
+std::string_view Fortress::EnactShiftLaw()
+{
+  if (systems_.ShiftLaw()) return "Shift law is already in force";
+  if (!HasAccessibleModule("lord_hall")) return "A reachable lord hall is required";
+  systems_.EnactShiftLaw();
+  return "Shift law enacted";
 }
 
 void Fortress::CollectSupplies(WorldMap& world)
@@ -108,7 +236,8 @@ void Fortress::CollectNearby(WorldMap& world, bool scrap_only)
     const float capacity = SupplyCapacity(fuel);
     if (operations_ && amount >= capacity) continue;
     if (!world.MineTile(cell)) continue;
-    amount = operations_ ? std::min(capacity, amount + 1.f) : amount + 1.f;
+    const float collected = static_cast<float>(world.SupplyYield(cell, *tile));
+    amount = operations_ ? std::min(capacity, amount + collected) : amount + collected;
     return;
   }
 }
@@ -116,9 +245,14 @@ void Fortress::CollectNearby(WorldMap& world, bool scrap_only)
 std::string Fortress::ModuleStatusAt(sf::Vector2i cell) const
 {
   const auto index = map_.ModuleIndexAt(cell);
-  if (!index || *index >= installed_specs_.size()) return {};
-  const auto activity = accessible_modules_[*index]
-      ? systems_.Activity(*index) : ModuleActivity::NoAccess;
+  if (!index) return {};
+  const auto& modules = map_.Modules();
+  const auto& module = modules[*index];
+  if (module.hp == 0) return module.spec->name + ": Destroyed (0 HP)";
+  const auto active_index = static_cast<std::size_t>(std::count_if(
+      modules.begin(), modules.begin() + *index, [](const auto& entry) { return entry.hp > 0; }));
+  const auto activity = accessible_modules_[active_index]
+      ? systems_.Activity(active_index) : ModuleActivity::NoAccess;
   const char* status = "Running";
   switch (activity)
   {
@@ -131,8 +265,16 @@ std::string Fortress::ModuleStatusAt(sf::Vector2i cell) const
     case ModuleActivity::NeedsWater: status = "Requires a nearby spring"; break;
     case ModuleActivity::NeedsAnchor: status = "Requires anchoring"; break;
     case ModuleActivity::NoAccess: status = "Deck is unreachable"; break;
+    case ModuleActivity::NoMaterial: status = "Not enough input material"; break;
+    case ModuleActivity::StorageFull: status = "Output storage is full"; break;
   }
-  return installed_specs_[*index]->name + ": " + status;
+  std::string label = module.spec->name + ": " + status;
+  const auto& id = module.spec->id;
+  if (id == "smelter" || id == "assembly_workshop" || id == "oil_refinery")
+    label += " (" + std::to_string(systems_.ProcessingTicks(active_index)) + "/10 s)";
+  if (module.hp < module.spec->hp)
+    label += " (" + std::to_string(module.hp) + "/" + std::to_string(module.spec->hp) + " HP)";
+  return label;
 }
 
 std::string_view Fortress::Status() const { return fortressMove_.Status(*this); }
@@ -172,5 +314,9 @@ void Fortress::Draw(sf::RenderTarget& target, const FortressArt& art) const  // 
     support.setPosition(Position() + sf::Vector2f(x, size.y - height));
     target.draw(support, states);
   }
+}
+void Fortress::DrawInteriorMotion(sf::RenderTarget& target, double seconds) const
+{
+  map_.DrawInteriorMotion(target, sf::RenderStates(LocalPose()), fortressMove_.shake_, seconds);
 }
 }  // namespace game

@@ -74,6 +74,10 @@ class FortressMap                           // 선체의 기본 격자와 모듈
   bool Remove(sf::Vector2i cell);           // 선체 연결을 유지할 수 있으면 설치 모듈 제거.
   [[nodiscard]] std::optional<std::size_t> ModuleIndexAt(  // 클릭한 칸에 걸쳐 있는 모듈의 인덱스 조회.
       sf::Vector2i cell) const;             // 타일 칸.
+  [[nodiscard]] const std::vector<Module>& Modules() const { return modules_; }
+  int DamageExposedModule(int damage, bool& destroyed);
+  void RepairModule(std::size_t index, int hp);
+  [[nodiscard]] int HullBlockCount() const { return HullBlocks(); }
   [[nodiscard]] bool Has(std::string_view id) const;  // 해당 ID를 가진 가동 가능한 모듈이 있는지 확인.
   [[nodiscard]] std::vector<const ModuleSpec*> Specs() const;  // 사용 가능한 설치 모듈의 정의 목록 생성.
   [[nodiscard]] float DryMass() const;      // 화물을 제외한 선체와 모듈 질량 계산.
@@ -89,10 +93,13 @@ class FortressMap                           // 선체의 기본 격자와 모듈
   bool DamageHull(sf::Vector2i cell);       // 선체 블록을 파손 상태로 변경.
   int RestoreBreaches();                    // 비어 있는 파손 위치에 선체 블록 복구.
   [[nodiscard]] bool IsBreach(sf::Vector2i cell) const;  // 좌표가 파손 기록에 있는지 확인.
+  void DrawInteriorMotion(sf::RenderTarget& target, sf::RenderStates states,
+                          float shake, double seconds) const;
   void Draw(sf::RenderTarget& target, sf::RenderStates states,  // 선체와 설치한 모듈을 전달받은 위치에 그린다.
             const FortressArt& art, bool show_axles = false) const;  // 그리기에 사용할 이미지 자료. 표시 여부 바퀴 차축.
 
  private:
+  friend class JourneySave;
   friend class TestScene;
   explicit FortressMap(const std::vector<sf::Vector2i>& decks);  // 선체의 초기 벽과 층 구조를 구성한다.
   [[nodiscard]] bool InRoom(sf::Vector2i cell) const;  // 좌표가 성채 층 내부에 있는지 확인.

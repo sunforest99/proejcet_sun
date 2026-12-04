@@ -1,6 +1,9 @@
 // 시작 구역 준비, 카메라 주변 청크, 채굴 기록, 지표면과 지형 렌더링을 관리한다.
 
 #include "WorldMap.h"
+#include "game/JourneyProgress.h"
+
+#include <cmath>
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
@@ -19,6 +22,10 @@ namespace
 {
 constexpr int kSearchRadius = 17;           // 탐색 반경.
 constexpr int kResourceRange = 8;           // 보급 자원 범위.
+constexpr int kDepotSpacingKm = 20;
+constexpr int kFirstGateKm = 80;
+constexpr int kDepotSpacingTiles = kDepotSpacingKm * 5 / 2;
+constexpr int kGateDistanceTiles = kFirstGateKm * 5 / 2;
 constexpr int kPlayerHeight = 2;            // 플레이어 높이.
 constexpr auto kChunkSize = WorldGenerator::kChunkSize;  // 타일을 묶은 지형 구역 크기.
 constexpr int kLastChunkRow = (WorldGenerator::kWorldRows - 1) / kChunkSize.y;  // 마지막 타일을 묶은 지형 구역 타일 행.
@@ -212,10 +219,16 @@ std::optional<Tile> WorldMap::LoadedTile(sf::Vector2i cell) const  // 화면 그
 
 Tile WorldMap::ApplyMining(sf::Vector2i cell, Tile tile) const  // 청크의 원본 타일에 첫 관문과 채굴 기록을 반영해 현재 상태를 구한다.
 {
-  if (gate_column_ && cell.x >= start_.ground_cell.x + fortress_size_.x + 1 &&
-      cell.x <= *gate_column_ + fortress_size_.x + 2)
+  if (IsRouteColumn(cell.x) && cell.y <= WorldGenerator::kSurfaceRows)
   {
-    if (cell.y < start_.ground_cell.y) return Tile::Empty;
+    const int surface = SurfaceRow(cell.x);
+    if (cell.y < surface) return Tile::Empty;
+    if (cell.y == surface)
+    {
+      const Tile supply = RouteSupplyAt(cell.x);
+      if (supply != Tile::Empty)
+        return mined_cells_.count({cell.x, cell.y}) ? Tile::Soil : supply;
+    }
     if (tile == Tile::Empty) tile = Tile::Soil;
   }
   if (tile != Tile::Empty && mined_cells_.count({cell.x, cell.y}))
@@ -227,32 +240,79 @@ std::optional<Tile> WorldMap::MineTile(sf::Vector2i cell)  // 주변 지형에�
 {
   const auto tile = LoadedTile(cell);       // 타일이며 다음 처리 조건을 판단할 때 읽는다.
   if (!tile || *tile == Tile::Empty || *tile == Tile::Hull) return std::nullopt;
+  if (RouteSupplyAt(cell.x) != Tile::Empty && cell.y == SurfaceRow(cell.x) &&
+      mined_cells_.count({cell.x, cell.y}))
+    return std::nullopt;
   mined_cells_.emplace(cell.x, cell.y);
   return tile;
 }
 
-int WorldMap::SurfaceRow(int column) const  // 해당 열에 생성되는 기본 지표 행 계산.
+bool WorldMap::IsRouteColumn(int column) const
 {
-  if (gate_column_ && column >= start_.ground_cell.x + fortress_size_.x + 1 &&
-      column <= *gate_column_ + fortress_size_.x + 2)
-    return start_.ground_cell.y;
+  return gate_column_ && column > start_.ground_cell.x + fortress_size_.x;
+}
+
+Tile WorldMap::RouteSupplyAt(int column) const
+{
+  if (!IsRouteColumn(column)) return Tile::Empty;
+  const int offset = column - (start_.ground_cell.x + 1);
+  if (offset % kDepotSpacingTiles == kDepotSpacingTiles - 3) return Tile::Fuel;
+  if (offset % kDepotSpacingTiles == kDepotSpacingTiles - 4) return Tile::Scrap;
+  return Tile::Empty;
+}
+
+int WorldMap::SupplyYield(sf::Vector2i cell, Tile tile) const
+{
+  if (RouteSupplyAt(cell.x) != tile || cell.y != SurfaceRow(cell.x)) return 1;
+  return tile == Tile::Fuel ? 40 : 10;
+}
+
+int WorldMap::SurfaceRow(int column) const
+{
   if (start_.prepared && column >= start_.ground_cell.x - kResourceRange &&
       column <= start_.ground_cell.x + fortress_size_.x)
     return start_.ground_cell.y;
-  return WorldGenerator::SurfaceRow(seed_, column);
+
+  const int row = WorldGenerator::SurfaceRow(seed_, column);
+  if (!IsRouteColumn(column)) return row;
+
+  // 주행로에는 연속 경사와 통과 가능한 단차만 남긴다.
+  const int offset = column - (start_.ground_cell.x + 1);
+  const int remainder = offset % kDepotSpacingTiles;
+  if (remainder <= fortress_size_.x + 2 || remainder >= kDepotSpacingTiles - kResourceRange)
+    return start_.ground_cell.y;
+  return std::clamp(row, start_.ground_cell.y, start_.ground_cell.y + 1);
 }
 
-void WorldMap::EnableFirstGate()            // PlayScene 생성자와 건설 검사가 처음 만나는 관문 지형을 설정할 때 사용한다.
+void WorldMap::EnableFirstGate()
 {
-  gate_column_ = start_.ground_cell.x + fortress_size_.x + 3;
+  gate_column_ = start_.ground_cell.x + 1 + kGateDistanceTiles;
 }
 
-bool WorldMap::AtWater(float left, float right) const  // 성채 운영 진행이 물 생산 모듈의 수원 조건을 판정할 때 호출한다.
+bool WorldMap::AtTradingPost(float x) const
+{
+  constexpr float spacing = kDepotSpacingTiles * kTilePixels;
+  const float distance = x - fortress_start_.x;
+  constexpr float reach = kResourceRange * kTilePixels;
+  return distance >= -reach && std::abs(std::remainder(distance, spacing)) <= reach;
+}
+
+float WorldMap::DistanceToNextTradingPost(float x) const
+{
+  constexpr float spacing = kDepotSpacingTiles * kTilePixels;
+  const float distance = x - fortress_start_.x;
+  if (distance < 0.f) return -distance / JourneyProgress::kPixelsPerKm;
+  return (spacing - std::fmod(distance, spacing)) / JourneyProgress::kPixelsPerKm;
+}
+
+bool WorldMap::AtWater(float left, float right) const
 {
   if (!gate_column_) return false;
-  const float spring = (start_.ground_cell.x - 4) * TileGrid::kTileSize;  // 수원이며 호출 결과를 만드는 데 쓴다.
-  const float reach = 8.f * TileGrid::kTileSize;  // 도달 거리이며 호출 결과를 만드는 데 쓴다.
-  return spring >= left - reach && spring <= right + reach;
+  constexpr float spacing = kDepotSpacingTiles * kTilePixels;
+  const float first_spring = fortress_start_.x - 5.f * kTilePixels;
+  constexpr float reach = kResourceRange * kTilePixels;
+  const float index = std::max(0.f, std::ceil((left - reach - first_spring) / spacing));
+  return first_spring + spacing * index <= right + reach;
 }
 
 bool WorldMap::RubbleBetween(float left, float right) const  // 프레임 갱신이 바퀴 앞의 잔해를 검사하고 지형 저항과 흔들림 계산에 쓰는 거칠기 조회가 지면 저항을 계산할 때 호출한다.
@@ -275,7 +335,8 @@ WorldMap::Surface WorldMap::SurfaceAt(int column) const  // 채굴 후 지면 �
   constexpr float kTile = TileGrid::kTileSize;  // 타일이며 호출 결과를 만드는 데 쓴다.
   const int low_row = SurfaceRow(column);   // 낮은 쪽 타일 행이며 다음 처리 조건을 판단할 때 읽는다.
   int remaining_row = low_row;              // 남은 타일 행이며 다음 처리 조건을 판단할 때 읽는다.
-  while (mined_cells_.count({column, remaining_row})) ++remaining_row;
+  if (RouteSupplyAt(column) == Tile::Empty)
+    while (mined_cells_.count({column, remaining_row})) ++remaining_row;
   const float base = remaining_row * kTile;  // 기준이며 다음 처리 조건을 판단할 때 읽는다.
   if (gate_column_ == column) return {base - kTile, base - kTile, base};
   if (remaining_row != low_row) return {base, base, base};
@@ -284,7 +345,7 @@ WorldMap::Surface WorldMap::SurfaceAt(int column) const  // 채굴 후 지면 �
   {
     const auto IsShallowCut = [&](int neighbor)  // 이웃 칸이 한 타일만 채굴됐는지 확인.
     {
-      return SurfaceRow(neighbor) == low_row &&
+      return RouteSupplyAt(neighbor) == Tile::Empty && SurfaceRow(neighbor) == low_row &&
              mined_cells_.count({neighbor, low_row}) &&
              !mined_cells_.count({neighbor, low_row + 1});
     };
@@ -398,15 +459,31 @@ void WorldMap::Draw(sf::RenderTarget& target,  // 화면 그리기에서 지형 
     }
   target.draw(terrain, sf::RenderStates(&terrain_atlas));
 
-  const int spring_column = start_.ground_cell.x - 4;  // 수원 타일 열이며 다음 처리 조건을 판단할 때 읽는다.
-  if (gate_column_ && spring_column >= first.x && spring_column <= last.x)
+  if (gate_column_)
   {
-    const float size = TileGrid::kTileSize;  // 크기.
-    sf::RectangleShape water({size, size / 4.f});  // 물.
-    water.setPosition(
-        {spring_column * size, SurfaceAt(spring_column).left_y - size / 4.f});
-    water.setFillColor(sf::Color(73, 163, 218));
-    target.draw(water);
+    const int first_stop_column = start_.ground_cell.x + 1;
+    const int first_stop = std::max(0, static_cast<int>(std::ceil(
+        (first.x - first_stop_column) / static_cast<float>(kDepotSpacingTiles))));
+    for (int column = first_stop_column + first_stop * kDepotSpacingTiles;
+         column - 5 <= last.x; column += kDepotSpacingTiles)
+    {
+      const float x = column * kTilePixels;
+      const float ground = GroundAt(x);
+      sf::RectangleShape pole({3.f, 33.f});
+      pole.setPosition({x, ground - 33.f});
+      pole.setFillColor(sf::Color(170, 152, 120));
+      target.draw(pole);
+      sf::RectangleShape sign({22.f, 11.f});
+      sign.setPosition({x - 9.f, ground - 34.f});
+      sign.setFillColor(sf::Color(229, 179, 75));
+      target.draw(sign);
+
+      const int spring = column - 5;
+      sf::RectangleShape water({kTilePixels, kTilePixels / 4.f});
+      water.setPosition({spring * kTilePixels, SurfaceAt(spring).left_y - kTilePixels / 4.f});
+      water.setFillColor(sf::Color(73, 163, 218));
+      target.draw(water);
+    }
   }
 }
 }  // namespace game

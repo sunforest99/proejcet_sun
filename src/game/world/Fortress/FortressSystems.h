@@ -15,6 +15,7 @@ class GameManager;
 struct SupplyStock                          // 운행과 생산에 쓰는 현재 재고를 종류별로 저장한다. 연료와 생산량은 소수 단위로 변할 수 있다.
 {
   float fuel = 0.f;                         // 프레임 갱신의 이동과 운영 갱신의 발전기가 소비한다.
+  float crude_oil = 0.f;  // 교역으로 확보해 정제 설비에서 연료로 바꾼다.
   float food = 0.f;                         // 운영 갱신에서 생산하고 06:00 정산에서 주민에게 배급한다.
   float water = 0.f;                        // 운영 갱신에서 생산하고 06:00 정산에서 주민 소비량을 차감한다.
   float scrap = 0.f;                        // 채집 시 적립되며 성채 확장과 모듈 건설에 사용한다.
@@ -29,7 +30,7 @@ struct SupplyStock                          // 운행과 생산에 쓰는 현재
 };
 
 enum class Mount { Interior, Roof, Underside, InsideWall, OutsideWall, Front, Rear, UnderFloor, Any };  // 모듈을 장착할 수 있는 위치의 분류다.
-enum class ModuleActivity { Pending, Running, NoSunlight, NoPower, NoCrew, NoFuel, NeedsWater, NeedsAnchor, NoAccess };  // 모듈의 가동 여부와 정지 원인을 나타낸다.
+enum class ModuleActivity { Pending, Running, NoSunlight, NoPower, NoCrew, NoFuel, NeedsWater, NeedsAnchor, NoAccess, NoMaterial, StorageFull };  // 모듈의 가동 여부와 정지 원인을 나타낸다.
 
 struct ConstructionCost                     // 설치할 때 차감하고 취소나 철거 시 돌려줄 수 있는 건설 재료의 수량이다.
 {
@@ -84,6 +85,7 @@ struct OperationStats
   int inactive_power = 0;
   int inactive_crew = 0;
   int satisfaction = 65;
+  float production_efficiency = 1.f;  // 흔들림을 반영한 식량·물 생산 배율.
   float last_food = 1.f;
   float last_water = 1.f;
   float last_tax = 0.f;
@@ -113,9 +115,20 @@ class FortressSystems                       // 성채 운영의 재고, 모듈 �
                bool at_water = false, const std::vector<bool>& accessible = {});  // 성채가 수원 위에 있는지와 각 모듈에 승무원이 도달할 수 있는지 나타낸다.
   void CycleTax() { tax = (tax + 1) % 3; }  // 세율을 다음 단계로 변경.
   void TogglePriority() { food_first = !food_first; }  // 전력·인력을 필수 시설부터 배정할지 다른 시설부터 배정할지 전환한다.
+  void EnactShiftLaw() { shift_law_ = true; }
+  [[nodiscard]] bool ShiftLaw() const { return shift_law_; }
+  [[nodiscard]] int Residents() const { return residents_; }
+  [[nodiscard]] int Workers() const
+  {
+    return residents_ < kWorkers + (shift_law_ ? 1 : 0) ? residents_ : kWorkers + (shift_law_ ? 1 : 0);
+  }
   void EnactRationing() { rationing = true; }  // 식량 절약 배급 시작.
 
-  void InvalidateActivity() { activity_.clear(); }  // 배치 변경으로 이전 가동 상태 무효화.
+  void InvalidateActivity() { activity_.clear(); processing_ticks_.clear(); }  // 배치 변경으로 이전 가동 상태 무효화.
+  [[nodiscard]] int ProcessingTicks(std::size_t index) const
+  {
+    return index < processing_ticks_.size() ? processing_ticks_[index] : 0;
+  }
   [[nodiscard]] ModuleActivity Activity(std::size_t module) const;  // 모듈 가동 상태 조회.
 
   // int day = 1;                              // minute은 자정 기준 게임 분이며 360은 06:00이다. day는 06:00 정산에서 증가한다.
@@ -130,9 +143,14 @@ class FortressSystems                       // 성채 운영의 재고, 모듈 �
   bool rationing = false;                   // 절약 배급을 켜면 일일 식량 소비량과 주민 만족도가 낮아진다.
 
  private:
+  friend class JourneySave;
   void Tick(int minute, const std::vector<const ModuleSpec*>& modules, float shake,  // 주어진 시각에서 발전·인력 배정·생산을 처리.
             bool anchored, bool at_water, const std::vector<bool>& accessible);  // 정박 상태. 성채가 수원 위에 있는지와 각 모듈에 승무원이 도달할 수 있는지 나타낸다.
 
+  int residents_ = kResidents;
+  int shortage_days_ = 0;
+  bool shift_law_ = false;  // 제정 후 유지되는 교대 근무 법령.
+  std::vector<int> processing_ticks_;  // 설치 모듈별 가공 진행 시간(운영 틱).
   std::vector<ModuleActivity> activity_;    // 설치 모듈 목록과 같은 순서로 최근 틱의 가동 결과를 저장한다.
                                             // elapsed_는 운영 틱에 아직 소비하지 않은 실제 경과 시간(초)이다.
                                             // 운영 갱신이 모듈별 상태를 채우고 모듈 가동 상태 조회가 조회한다.
