@@ -136,7 +136,9 @@ class FortressSystems                       // 성채 운영의 재고, 모듈 �
   }
   void EnactRationing() { rationing = true; }  // 식량 절약 배급 시작.
 
-  void InvalidateActivity() { activity_.clear(); processing_ticks_.clear(); }  // 배치 변경으로 이전 가동 상태 무효화.
+  void RemapProcessing(const std::vector<std::size_t>& previous_ids,
+                       const std::vector<std::size_t>& current_ids);
+  void InvalidateActivity() { activity_.clear(); }  // 배치 변경으로 이전 가동 상태 무효화.
   [[nodiscard]] int ProcessingTicks(std::size_t index) const
   {
     return index < processing_ticks_.size() ? processing_ticks_[index] : 0;

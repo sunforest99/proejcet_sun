@@ -200,7 +200,8 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
       Require(ticks == 0 || (recipe && ticks < recipe->ticks));
       processing_ticks.push_back(ticks);
     }
-    map.modules_.push_back({ReadPoint(item["cell"]), &spec, hp, item["flip"].asBool()});
+    map.Install(spec, ReadPoint(item["cell"]), item["flip"].asBool());
+    map.modules_.back().hp = hp;
   }
 
   Require(root["day"].isInt() && root["day"].asInt() >= 1 &&

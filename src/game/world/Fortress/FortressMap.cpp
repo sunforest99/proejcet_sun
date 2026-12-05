@@ -579,7 +579,7 @@ std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2
 
 void FortressMap::Install(const ModuleSpec& spec, sf::Vector2i cell, bool flip)  // 성채 예시 목록의 초기 모듈 배치와 공사 완료 처리의 공사 완료에 사용한다.
 {
-  modules_.push_back({cell, &spec, spec.hp, flip});
+  modules_.push_back({cell, &spec, spec.hp, next_module_id_++, flip});
 }
 
 std::optional<std::size_t> FortressMap::ModuleIndexAt(sf::Vector2i cell) const  // 클릭한 칸에 걸쳐 있는 모듈의 인덱스 조회.

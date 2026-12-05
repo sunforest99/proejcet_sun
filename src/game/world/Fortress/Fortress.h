@@ -152,6 +152,7 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
                          // 접근 가능 여부도 같은 인덱스로 맞춘다. 모듈 정보
                          // 갱신이 목록을 채우고 성채 운영 진행과 장착 모듈을
                          // 반영한 자원 적재 한도 조회가 읽는다.
+  std::vector<std::size_t> active_module_ids_;
   std::vector<bool> accessible_modules_;  // 모듈 정보 갱신이 접근 가능 여부를
                                           // 채우고 운영과 엔진 집계가 읽는다.
   float dry_mass_ =

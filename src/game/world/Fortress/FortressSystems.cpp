@@ -285,6 +285,23 @@ void FortressSystems::Advance(
   }
 }
 
+void FortressSystems::RemapProcessing(const std::vector<std::size_t>& previous_ids,
+                                      const std::vector<std::size_t>& current_ids)
+{
+  std::vector<int> remapped;
+  remapped.reserve(current_ids.size());
+  // IDs increase in installation order, even when a destroyed module is repaired.
+  std::size_t previous = 0;
+  for (const auto id : current_ids)
+  {
+    while (previous < previous_ids.size() && previous_ids[previous] < id)
+      ++previous;
+    remapped.push_back(previous < previous_ids.size() && previous_ids[previous] == id
+                           ? ProcessingTicks(previous) : 0);
+  }
+  processing_ticks_.swap(remapped);
+}
+
 ModuleActivity FortressSystems::Activity(
     std::size_t module) const  // 모듈 가동 상태 조회.
 {

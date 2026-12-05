@@ -30,6 +30,12 @@ void Fortress::RefreshModules()             // 배치와 접근성이 변한 직
                                             // 생성자와 건설·철거·수리 함수가 선체 배치가 바뀐 뒤 파생 상태를 갱신할 때 호출한다.
 {
   installed_specs_ = map_.Specs();
+  std::vector<std::size_t> module_ids;
+  module_ids.reserve(installed_specs_.size());
+  for (const auto& module : map_.Modules())
+    if (module.hp > 0) module_ids.push_back(module.instance_id);
+  systems_.RemapProcessing(active_module_ids_, module_ids);
+  active_module_ids_ = std::move(module_ids);
   accessible_modules_ = map_.ModuleAccessibility();
   systems_.InvalidateActivity();
   dry_mass_ = map_.DryMass();

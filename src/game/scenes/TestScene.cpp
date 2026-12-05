@@ -127,6 +127,18 @@ void CheckMetalProduction()
   systems.Advance(clock, 9.f, modules, 0.f);
   Require(systems.supplyStock_.metal == 2.f && systems.supplyStock_.parts == 2.f,
           "The workshop processes two metal into two parts");
+
+  Require(systems.ProcessingTicks(1) == 9, "The second smelting batch is in progress");
+  systems.InvalidateActivity();
+  Require(systems.Activity(1) == ModuleActivity::Pending && systems.ProcessingTicks(1) == 9,
+          "Activity invalidation preserves processing progress");
+  systems.RemapProcessing({0, 1, 2}, {1, 2, 3});
+  Require(systems.ProcessingTicks(0) == 9 && systems.ProcessingTicks(2) == 0,
+          "Removing a preceding module shifts progress and new modules start empty");
+  systems.RemapProcessing({1, 2, 3}, {2, 3});
+  systems.RemapProcessing({2, 3}, {1, 2, 3});
+  Require(systems.ProcessingTicks(0) == 0,
+          "A destroyed module starts fresh when repaired");
 }
 
 void CheckTradeAndRefinery()
@@ -667,6 +679,16 @@ void TestScene::RunChecks(framework::Game& game)
                 reader.parse(checkpoint.values_.at("journey"), data) &&
                 data["modules"][original_modules + 1]["processing_ticks"].asInt() == 7,
             "Processing progress survives round-trip even after a destroyed module");
+
+    loaded->fortress_.Systems().supplyStock_.scrap = 100.f;
+    Require(loaded->fortress_.RepairModule({1, 1}) == "Module repaired (up to 25 HP)" &&
+                loaded->fortress_.Builder().AddDeck(loaded->fortress_) ==
+                    "Deck added. Install a ladder below it" &&
+                JourneySave::Write(*loaded, path) == "Journey saved" &&
+                checkpoint.Load(path) && reader.parse(checkpoint.values_.at("journey"), data) &&
+                data["modules"][original_modules]["processing_ticks"].asInt() == 0 &&
+                data["modules"][original_modules + 1]["processing_ticks"].asInt() == 7,
+            "Repair and deck expansion preserve the surviving refinery's batch");
 
     data["mined"].append("invalid cell");
     checkpoint.values_.at("journey") = Json::writeString(Json::StreamWriterBuilder{}, data);
