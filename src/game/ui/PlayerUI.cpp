@@ -4,6 +4,7 @@
 #include <SFML/Graphics/RenderStates.hpp>
 #include <algorithm>
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <spdlog/spdlog.h>
@@ -56,6 +57,12 @@ PlayerUI::PlayerUI(framework::Resources& resources, bool use_korean_font)
   operations_hud_.setPosition({28.f, 26.f});
 }
 
+void PlayerUI::ShowOperations(const PlayScene& scene)
+{
+  showing_operations_ = true;
+  UpdateOperationsHud(scene);
+}
+
 void PlayerUI::ToggleOperations(const PlayScene& scene)
 {
   showing_operations_ = !showing_operations_;
@@ -65,8 +72,10 @@ void PlayerUI::ToggleOperations(const PlayScene& scene)
 bool PlayerUI::Contains(const PlayScene& scene, sf::Vector2f ui) const
 {
   if (MiniMapContains(scene.view_size_, ui)) return true;
-  const float drive_hud_height =            // 주행 입력 화면 안내 높이.
+  const float reserved_height =
       hud_font_.getLineSpacing(kDriveHudTextSize) * kDriveHudMaxLines + kDriveHudBottomMargin;
+  const float drive_hud_height = std::max(
+      reserved_height, scene.view_size_.y - drive_hud_.getGlobalBounds().position.y);
   const sf::FloatRect drive_hud_area({0.f, scene.view_size_.y - drive_hud_height},  // 주행 입력 화면 안내 판정 영역이며 다음 처리 조건을 판단할 때 읽는다.
                                    {scene.view_size_.x, drive_hud_height});
   return drive_hud_area.contains(ui) ||
@@ -78,22 +87,46 @@ void PlayerUI::UpdateDriveHud(const PlayScene& scene)            // 생성자와
   const auto& tools = scene.fortress_.Builder().Tools();
   const auto& build_cell = scene.fortress_.Builder().PreviewCell();
   std::string text;                         // 출력할 글자이며 다음 처리 조건을 판단할 때 읽는다.
-  if (tools.building && tools.placing_platform)
+  if (scene.expedition_.Active())
+  {
+    text = spdlog::fmt_lib::format(
+        korean_hud_ ? u8"탐험  고철 {} · 연료 {}  |  A/D 이동 · C 채집 · X 귀환\nSpace 회피 · Q 소음 유인기"
+                    : "Expedition  Scrap {} · Fuel {}  |  A/D Move · C Gather · X Return\nSpace Dodge · Q Noise decoy",
+        scene.expedition_.Scrap(), scene.expedition_.Fuel());
+    if (scene.expedition_.PatrolPosition())
+      text += korean_hud_ ? u8" · 순찰기동대 추적 중" : " · Patrol pursuing";
+    if (!scene.expedition_.DecoyAvailable())
+      text += korean_hud_ ? u8" · 유인기 소진" : " · Decoy spent";
+    if (!expedition_message_.empty()) text += "\n" + std::string(expedition_message_);
+  }
+  else if (tools.building && tools.placing_platform)
   {
     const auto issue = tools.platform_start && build_cell  // 작업을 막는 이유.
         ? scene.fortress_.Builder().PlatformIssue(scene.fortress_, *tools.platform_start, *build_cell) : std::string_view{};
     text = tools.platform_start
-        ? u8"발판: 같은 줄의 끝점 클릭 / 우클릭 취소"
-        : u8"발판: 원하는 시작점 클릭";
+        ? (korean_hud_ ? u8"발판: 같은 줄의 끝점 클릭 / 우클릭 취소" : "Platform: click the end on the same row / right-click to cancel")
+        : (korean_hud_ ? u8"발판: 원하는 시작점 클릭" : "Platform: click the starting tile");
     const auto message = build_message_.empty() ? issue : build_message_;  // 표시할 안내 내용이며 다음 처리 조건을 판단할 때 읽는다.
     if (!message.empty()) text += " | " + std::string(message);
   }
   else if (tools.building)
   {
     const auto& spec = ModuleCatalog()[tools.selected_module];  // 모듈 정의이며 다음 처리 조건을 판단할 때 읽는다.
-    const auto issue = build_cell ? (tools.editing_hull ? scene.fortress_.Builder().HullEditIssue(scene.fortress_, *build_cell, true)  // 작업을 막는 이유.
-                                                     : scene.fortress_.Builder().BuildIssue(scene.fortress_, spec, *build_cell))
-                                   : std::string_view{};
+    const auto& fortress = scene.fortress_;
+    std::string_view issue;
+    if (build_cell)
+    {
+      if (!tools.editing_hull)
+        issue = fortress.Builder().BuildIssue(fortress, spec, *build_cell);
+      else if (!fortress.ModuleStatusAt(*build_cell).empty())
+      {
+        issue = fortress.ModuleRepairIssue(*build_cell);
+        if (issue.empty())
+          issue = korean_hud_ ? u8"좌클릭 수리 (고철 1)" : "Left click to repair (1 scrap)";
+      }
+      else
+        issue = fortress.Builder().HullEditIssue(fortress, *build_cell, true);
+    }
     auto message = !build_message_.empty() ? build_message_ : issue;  // 표시할 안내 내용이며 다음 처리 조건을 판단할 때 읽는다.
     if (message == "Not enough construction resources" && korean_hud_)
       message = u8"건설 자원 부족";
@@ -107,9 +140,9 @@ void PlayerUI::UpdateDriveHud(const PlayScene& scene)            // 생성자와
     if (!tools.editing_hull)
     {
       text += spdlog::fmt_lib::format(
-          korean_hud_ ? u8"\n비용  고철 {}  금속 {}  부품 {}  |  모듈 {:.1f}t  |  좌클릭 설치 · 우클릭 해체"
+          korean_hud_ ? u8"\n비용  고철 {}  금속 {}  부품 {}  |  모듈 +{:.1f}t · 전력 {:+} · 인력 {}  |  좌클릭 설치 · 우클릭 해체"
                       : "\nCost  scrap {}  metal {}  parts {}  |  Module {:.1f}t  |  Left: build · Right: remove",
-          spec.cost.scrap, spec.cost.metal, spec.cost.parts, spec.mass);
+          spec.cost.scrap, spec.cost.metal, spec.cost.parts, spec.mass, spec.power, spec.crew);
       if (spec.cost.wood > 0 || spec.cost.fiber > 0 || spec.cost.glass > 0)
         text += spdlog::fmt_lib::format(
             korean_hud_ ? u8"\n추가 비용  목재 {}  섬유 {}  유리 {}" : "\nExtra cost  wood {}  fiber {}  glass {}",
@@ -124,13 +157,54 @@ void PlayerUI::UpdateDriveHud(const PlayScene& scene)            // 생성자와
   else
   {
     text = spdlog::fmt_lib::format(
-        korean_hud_ ? u8"연료 {:.1f}  |  고철 {}  |  {}  |  B 건설 · O 운영" : "Fuel {:.1f}  |  Scrap {}  |  {}  |  B Build · O Operations",
-        scene.fortress_.Fuel(), scene.fortress_.Scrap(), scene.fortress_.Status());
+        korean_hud_ ? u8"{} · {:.1f} km/h | B 건설 · O 운영 · I 내부 · X 탐험"
+                    : "{} · {:.1f} km/h | B Build · O Operations · I Interior · X Expedition",
+        scene.fortress_.Status(), scene.fortress_.SpeedKmH());
   }
+  const auto& systems = scene.fortress_.Systems();
+  const auto& stock = systems.supplyStock_;
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"\n연료 {:.0f} · 전력 {}/{} · 식량 {:.0f} · 물 {:.0f} · 고철 {:.0f} · 금속 {:.0f} · 부품 {:.0f} · 포탄 {:.0f} · 화폐 {:.0f}"
+                  : "\nFuel {:.0f} · Power {}/{} · Food {:.0f} · Water {:.0f} · Scrap {:.0f} · Metal {:.0f} · Parts {:.0f} · Shells {:.0f} · Cash {:.0f}",
+      stock.fuel, systems.operations.power_supply, systems.operations.power_demand,
+      stock.food, stock.water, stock.scrap, stock.metal, stock.parts, stock.shells, stock.money);
+  if (tools.building && !scene.expedition_.Active())
+    text += korean_hud_ ? u8"\nPage Up 층 추가" : "\nPage Up Add deck";
+  if (!tools.building && !scene.expedition_.Active())
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"\n여정 {}구간  {:.1f}/{} km" : "\nJourney leg {}  {:.1f}/{} km",
+        scene.journey_.CurrentLeg(), scene.journey_.LegProgressKm(), JourneyProgress::kLegKm);
+  if (!tools.building && !scene.expedition_.Active())
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8" · 다음 보급소 {:.1f} km · O 교역" : " · Next supply stop {:.1f} km · O Trade",
+        scene.world_.DistanceToNextTradingPost(scene.fortress_.Position().x));
+  if (tools.building && tools.editing_hull)
+    text += korean_hud_ ? u8" · 좌클릭 파손 모듈 수리" : " · Left-click damaged module to repair";
+  if (!tools.building && !scene.expedition_.Active() && !expedition_message_.empty())
+    text += "\n" + std::string(expedition_message_);
   if (scene.fortress_.Builder().BuildSeconds() > 0.f)
     text += spdlog::fmt_lib::format(
         korean_hud_ ? u8"\n건설 {:.1f}초 남음" : "\nConstruction: {:.1f}s remaining",
         scene.fortress_.Builder().BuildSeconds());
+  const auto& raid = scene.patrol_raid_;
+  if (raid.CurrentPhase() == PatrolRaid::Phase::Warning)
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"\n경보 · 순찰기동대 {:.0f}초 후 도착"
+                    : "\nALERT · Patrol arrives in {:.0f}s", std::ceil(raid.SecondsLeft()));
+  else if (raid.CurrentPhase() == PatrolRaid::Phase::Attack)
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"\n습격 · 순찰기동대 {}기 · 남은 시간 {:.0f}초"
+                    : "\nRAID · {} patrols · {:.0f}s left",
+        raid.PatrolsLeft(), std::ceil(raid.SecondsLeft()));
+  else if (!tools.building && !scene.expedition_.Active())
+  {
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8" · 위협도 {:.0f}/100" : " · Threat {:.0f}/100", raid.Threat());
+    if (raid.LastResult() == PatrolRaid::Result::Repelled)
+      text += korean_hud_ ? u8" · 습격 격퇴" : " · Raid repelled";
+    if (raid.LastResult() == PatrolRaid::Result::Withdrew)
+      text += korean_hud_ ? u8" · 순찰기동대 철수" : " · Patrol withdrew";
+  }
   const auto label = FromUtf8(text);        // 화면 문구이며 다음 처리 조건을 판단할 때 읽는다.
   if (drive_hud_.getString() != label)
   {
@@ -158,12 +232,29 @@ void PlayerUI::UpdateOperationsHud(const PlayScene& scene)       // 프레임 �
       korean_hud_ ? u8"성채 운영  ·  O 닫기\n{}일 {:02}:{:02}  |  시민 {}명  |  총중량 {:.1f}t\n"
                   : "Fortress operations  ·  O Close\nDay {} {:02}:{:02}  |  {} residents  |  {:.1f}t\n",
       clock.day, clock.minute / 60, clock.minute % 60,
-      FortressSystems::kResidents, scene.fortress_.Mass());
+      systems.Residents(), scene.fortress_.Mass());
   text += spdlog::fmt_lib::format(
       korean_hud_ ? u8"전력 {}/{}  |  인력 {}/{}\n정지  전력 부족 {}  ·  인력 부족 {}\n\n"
                   : "Power {}/{}  |  Crew {}/{}\nOffline  power {}  ·  crew {}\n\n",
-      systems.operations.power_supply, systems.operations.power_demand, systems.operations.crew_demand, FortressSystems::kWorkers,
+      systems.operations.power_supply, systems.operations.power_demand, systems.operations.crew_demand, systems.Workers(),
       systems.operations.inactive_power, systems.operations.inactive_crew);
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"흔들림 반영  식량·물 생산 {:.0f}%\n\n"
+                  : "Food and water output under motion: {:.0f}%\n\n",
+      systems.operations.production_efficiency * 100.f);
+  if (scene.last_leg_)
+  {
+    const auto& leg = *scene.last_leg_;
+    text += spdlog::fmt_lib::format(
+        korean_hud_ ? u8"{}구간 완료 · {} km · 최근 일일 순수익 {:+.1f}\n연료 {:.1f} / 식량 {:.1f} / 물 {:.1f}\n\n"
+                    : "Leg {} complete · {} km · Last daily net {:+.1f}\nFuel {:.1f} / Food {:.1f} / Water {:.1f}\n\n",
+        leg.number, JourneyProgress::kLegKm, leg.net_income, leg.fuel, leg.food, leg.water);
+  }
+  const auto& detection = scene.patrol_raid_.Detection();
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"탐지 · 소음 {:.0f} / 조명 {:.0f} / 이동 {:.0f}\n"
+                  : "Detection · Noise {:.0f} / Light {:.0f} / Motion {:.0f}\n",
+      detection.noise, detection.lighting, detection.movement);
   const auto append_stock = [&](const char* korean, const char* english,
                                 float amount, float capacity) {
     text += spdlog::fmt_lib::format("{}  {:.1f}/{:.0f}\n",
@@ -172,6 +263,7 @@ void PlayerUI::UpdateOperationsHud(const PlayScene& scene)       // 프레임 �
   const float fuel_capacity = scene.fortress_.SupplyCapacity(true);
   const float cargo_capacity = scene.fortress_.SupplyCapacity();
   append_stock(u8"연료", "Fuel", systems.supplyStock_.fuel, fuel_capacity);
+  append_stock(u8"원유", "Crude oil", systems.supplyStock_.crude_oil, cargo_capacity);
   append_stock(u8"식량", "Food", systems.supplyStock_.food, cargo_capacity);
   append_stock(u8"물", "Water", systems.supplyStock_.water, cargo_capacity);
   append_stock(u8"고철", "Scrap", systems.supplyStock_.scrap, cargo_capacity);
@@ -191,6 +283,12 @@ void PlayerUI::UpdateOperationsHud(const PlayScene& scene)       // 프레임 �
       systems.supplyStock_.money, korean_hud_ ? kKoreanTax[systems.tax] : kEnglishTax[systems.tax],
       systems.food_first ? (korean_hud_ ? u8"생활 우선" : "Services") : (korean_hud_ ? u8"기타 우선" : "Other"),
       systems.rationing ? (korean_hud_ ? u8"절약" : "Reduced") : (korean_hud_ ? u8"일반" : "Normal"));
+  text += spdlog::fmt_lib::format(
+      korean_hud_ ? u8"U 교대제: {} · J 원유 구매 · K 고철 판매 · M 연료 구매 · F6 저장\n"
+                  : "U Shift law: {} · J Buy oil · K Sell scrap · M Buy fuel · F6 Save\n",
+      systems.ShiftLaw() ? (korean_hud_ ? u8"시행 중" : "active") :
+                           (korean_hud_ ? u8"미제정" : "inactive"));
+  if (!operations_message_.empty()) text += std::string(operations_message_) + "\n";
   if (clock.day > 1)
     text += spdlog::fmt_lib::format(
         korean_hud_ ? u8"최근 06:00 정산  |  만족도 {}\n식량 {:.0f}%  ·  물 {:.0f}%\n세금 {:.1f}  ·  유지비 {:.1f}  ·  순수익 {:+.1f}"
@@ -207,6 +305,43 @@ void PlayerUI::SelectGrowthExample(bool next)
 {
   const auto count = FortressMap::Examples().size();
   growth_index_ = (growth_index_ + (next ? 1 : count - 1)) % count;
+}
+
+void PlayerUI::DrawJourneyResult(const PlayScene& scene, sf::RenderTarget& target) const
+{
+  const auto& result = *scene.journey_run_.Result();
+  const auto& sample = result.sample;
+  const auto& stock = sample.stock;
+  const char* outcome = "";
+  switch (result.outcome)
+  {
+    case JourneyOutcome::ReachedBoundary: outcome = korean_hud_ ? u8"목표 도달" : "Boundary reached"; break;
+    case JourneyOutcome::TimedOut: outcome = korean_hud_ ? u8"시간 초과" : "Time limit"; break;
+    case JourneyOutcome::HullLost: outcome = korean_hud_ ? u8"성채 함락" : "Fortress lost"; break;
+    case JourneyOutcome::PopulationLost: outcome = korean_hud_ ? u8"시민 소멸" : "No residents"; break;
+    case JourneyOutcome::Rebellion: outcome = korean_hud_ ? u8"반란" : "Rebellion"; break;
+    case JourneyOutcome::Bankruptcy: outcome = korean_hud_ ? u8"파산" : "Bankruptcy"; break;
+    case JourneyOutcome::Stranded: outcome = korean_hud_ ? u8"고립" : "Stranded"; break;
+  }
+  framework::UICamera::Apply(target, scene.view_size_, !scene.fractional_zoom_for_tests_);
+  sf::RectangleShape background(scene.view_size_);
+  background.setFillColor(sf::Color(19, 28, 39));
+  target.draw(background);
+  const auto summary = spdlog::fmt_lib::format(
+      korean_hud_ ? u8"{}구간 · {}\n\n거리 {:.1f}/200 km   시민 {}명   누적 순수익 {:+.1f}\n선체 피격 {}회 · 모듈 피해 {} HP"
+                  : "Leg {} · {}\n\nDistance {:.1f}/200 km   Residents {}   Net income {:+.1f}\nHull hits {} · Module damage {} HP",
+      result.leg, outcome, sample.distance_km, sample.residents, sample.cumulative_net, sample.hull_damage, sample.module_damage);
+  const auto inventory = spdlog::fmt_lib::format(
+      korean_hud_ ? u8"\n\n연료 {:.1f} · 식량 {:.1f} · 물 {:.1f} · 원유 {:.1f}\n고철 {:.1f} · 금속 {:.1f} · 부품 {:.1f} · 포탄 {:.1f}\n목재 {:.1f} · 섬유 {:.1f} · 유리 {:.1f} · 약품 {:.1f} · 화폐 {:.1f}"
+                  : "\n\nFuel {:.1f} · Food {:.1f} · Water {:.1f} · Crude oil {:.1f}\nScrap {:.1f} · Metal {:.1f} · Parts {:.1f} · Shells {:.1f}\nWood {:.1f} · Fiber {:.1f} · Glass {:.1f} · Medicine {:.1f} · Cash {:.1f}",
+      stock.fuel, stock.food, stock.water, stock.crude_oil, stock.scrap, stock.metal, stock.parts,
+      stock.shells, stock.wood, stock.fiber, stock.glass, stock.medicine, stock.money);
+  std::string hint = korean_hud_ ? u8"\n\nEsc 메뉴" : "\n\nEsc Menu";
+  if (result.outcome == JourneyOutcome::ReachedBoundary)
+    hint += korean_hud_ ? u8" · Enter 다음 구간" : " · Enter Continue";
+  sf::Text label(hud_font_, FromUtf8(summary + inventory + hint), 22);
+  label.setPosition({32.f, 38.f});
+  target.draw(label);
 }
 
 void PlayerUI::DrawGrowth(const PlayScene& scene, sf::RenderTarget& target) const  // 선택한 예시가 속한 묶음을 한 기준선에 그리거나, 선택한 예시만 확대한다.

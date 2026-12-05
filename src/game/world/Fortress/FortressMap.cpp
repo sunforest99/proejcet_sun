@@ -579,7 +579,7 @@ std::string_view FortressMap::PlacementIssue(const ModuleSpec& spec, sf::Vector2
 
 void FortressMap::Install(const ModuleSpec& spec, sf::Vector2i cell, bool flip)  // 성채 예시 목록의 초기 모듈 배치와 공사 완료 처리의 공사 완료에 사용한다.
 {
-  modules_.push_back({cell, &spec, spec.hp, flip});
+  modules_.push_back({cell, &spec, spec.hp, next_module_id_++, flip});
 }
 
 std::optional<std::size_t> FortressMap::ModuleIndexAt(sf::Vector2i cell) const  // 클릭한 칸에 걸쳐 있는 모듈의 인덱스 조회.
@@ -587,6 +587,32 @@ std::optional<std::size_t> FortressMap::ModuleIndexAt(sf::Vector2i cell) const  
   for (std::size_t module_index = 0; module_index < modules_.size(); ++module_index)  // 모듈 목록 인덱스이며 다음 처리 조건을 판단할 때 읽는다.
     if (sf::IntRect(modules_[module_index].cell, modules_[module_index].spec->size).contains(cell)) return module_index;
   return std::nullopt;
+}
+
+int FortressMap::DamageExposedModule(int damage, bool& destroyed)
+{
+  Module* target = nullptr;
+  for (auto& module : modules_)
+  {
+    const auto mount = module.spec->mount;
+    if (module.hp == 0 || (mount != Mount::Roof && mount != Mount::Front &&
+        mount != Mount::Rear && mount != Mount::OutsideWall && mount != Mount::Underside))
+      continue;
+    if (!target || module.cell.x + module.spec->size.x > target->cell.x + target->spec->size.x)
+      target = &module;
+  }
+  if (!target) return 0;
+
+  const int taken = std::min(target->hp, damage);
+  target->hp -= taken;
+  destroyed = target->hp == 0;
+  return taken;
+}
+
+void FortressMap::RepairModule(std::size_t index, int hp)
+{
+  auto& module = modules_[index];
+  module.hp = std::min(module.spec->hp, module.hp + hp);
 }
 
 bool FortressMap::Remove(sf::Vector2i cell)  // 모듈 해체 가능 여부를 확인하고 재료 반환이 규칙을 만족하는 모듈을 철거할 때 호출한다.
@@ -724,6 +750,8 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
     if (!animation && module.spec->sprite.size.x == 0) continue;
     const auto footprint = animation ? animation->footprint  // 그림의 타일 맞춤 기준 영역.
                                      : sf::IntRect({}, module.spec->sprite.size);
+    sprite.setColor(module.hp == 0 ? sf::Color(115, 102, 108)
+                                   : module.hp < module.spec->hp ? sf::Color(255, 185, 173) : sf::Color::White);
     sprite.setTexture(animation ? *animation->sheet : art.modules);
     sprite.setTextureRect(animation ? animation->FrameAt(art.animation_time)
                                     : module.spec->sprite);
@@ -736,6 +764,34 @@ void FortressMap::Draw(sf::RenderTarget& target, sf::RenderStates states, const 
     placed.transform.translate(position + size / 2.f);
     placed.transform.scale({module.flip ? -1.f : 1.f, 1.f});
     target.draw(sprite, placed);
+  }
+}
+void FortressMap::DrawInteriorMotion(sf::RenderTarget& target, sf::RenderStates states,
+                                      float shake, double seconds) const
+{
+  sf::RectangleShape resident({7.f, 15.f});
+  resident.setOrigin({3.5f, 15.f});
+  resident.setFillColor(sf::Color(240, 197, 137));
+  sf::RectangleShape cargo({11.f, 9.f});
+  cargo.setOrigin({5.5f, 9.f});
+  cargo.setFillColor(sf::Color(153, 181, 187));
+  const float strength = std::clamp(shake / 100.f, 0.f, 1.f);
+
+  for (int deck = 0; deck < DeckCount(); ++deck)
+  {
+    const int row = (DeckCount() - deck) * 4;
+    for (int x = decks_[deck].x + 1; x <= decks_[deck].y; x += 3)
+    {
+      if (!InRoom({x, row - 1}) || HasBlock({x, row - 1}) || !HasBlock({x, row})) continue;
+      const auto floor = TileGrid::TileToWorld({x, row});
+      const float sway = static_cast<float>(std::sin(seconds * 10.0 + x)) * strength;
+      resident.setPosition(floor + sf::Vector2f{10.f + sway * 3.f, -1.f});
+      resident.setRotation(sf::degrees(sway * 18.f));
+      cargo.setPosition(floor + sf::Vector2f{23.f - sway * 3.f, -1.f});
+      cargo.setRotation(sf::degrees(-sway * 9.f));
+      target.draw(resident, states);
+      target.draw(cargo, states);
+    }
   }
 }
 }  // namespace game

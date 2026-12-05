@@ -4,6 +4,7 @@
 
 #include <SFML/Graphics/Transform.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <cmath>
 #include <optional>
 #include <string_view>
 
@@ -41,6 +42,8 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
   void Draw(sf::RenderTarget& target, const FortressArt& art)
       const;  // 성채 본체와 다리 또는 지지대를 그린다.
 
+  void DrawInteriorMotion(sf::RenderTarget& target, double seconds) const;
+
   [[nodiscard]] sf::Transform RenderPose()
       const;  // 성채 그림의 기울기와 높이 보정 변환 계산.
   [[nodiscard]] sf::Vector2f Position() const  // 성채 본체의 월드 위치 조회.
@@ -61,6 +64,10 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
   {
     return fortressMove_.grounded_;
   }  // 성채가 바닥에 닿았는지 확인.
+  [[nodiscard]] float SpeedKmH() const
+  {
+    return std::abs(fortressMove_.velocity_.x) / (2.5f * TileGrid::kTileSize / 10.f);
+  }
   [[nodiscard]] float Fuel() const
   {
     return systems_.supplyStock_.fuel;
@@ -81,7 +88,22 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
     return dry_mass_ + systems_.CargoMass();
   }  // 성채와 적재물의 전체 질량 계산.
   void CollectSupplies(WorldMap& world);
+  std::string_view Trade(const WorldMap& world, bool buy_oil);
+  std::string_view BuyRouteFuel(const WorldMap& world);
+  std::string_view EnactShiftLaw();
   bool DamageHull(sf::Vector2i cell);
+  int FirePatrolDefense(int targets);
+  struct PatrolDamage
+  {
+    int hull_blocks;
+    int module_hp;
+  };
+  PatrolDamage TakePatrolHit(bool target_module);
+  [[nodiscard]] std::string_view ModuleRepairIssue(sf::Vector2i cell) const;
+  [[nodiscard]] std::string_view RepairModule(sf::Vector2i cell);
+  [[nodiscard]] int HullBlockCount() const { return map_.HullBlockCount(); }
+  [[nodiscard]] float ActiveModuleNoise() const;
+  [[nodiscard]] float ActiveModuleLighting() const;
   [[nodiscard]] std::string ModuleStatusAt(sf::Vector2i cell) const;
   [[nodiscard]] float SupplyCapacity(bool fuel = false) const
   {
@@ -114,6 +136,7 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
   [[nodiscard]] const FortressBuild& Builder() const { return fortressBuild_; }
 
  private:
+  friend class JourneySave;
   friend class FortressBuild;
   friend class FortressMove;
 
@@ -129,6 +152,7 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
                          // 접근 가능 여부도 같은 인덱스로 맞춘다. 모듈 정보
                          // 갱신이 목록을 채우고 성채 운영 진행과 장착 모듈을
                          // 반영한 자원 적재 한도 조회가 읽는다.
+  std::vector<std::size_t> active_module_ids_;
   std::vector<bool> accessible_modules_;  // 모듈 정보 갱신이 접근 가능 여부를
                                           // 채우고 운영과 엔진 집계가 읽는다.
   float dry_mass_ =
@@ -151,6 +175,7 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
   bool axles_installed_ =
       false;              // 프레임 갱신이 바퀴 구동 가능 여부를 판단한다.
   void CollectNearby(WorldMap& world, bool scrap_only);
+  [[nodiscard]] bool HasAccessibleModule(std::string_view id) const;
   void RefreshModules();  // 설치 목록에서 접근성·질량·구동력 다시 계산.
 };
 }  // namespace game

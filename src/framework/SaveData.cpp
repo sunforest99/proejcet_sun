@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iomanip>
 #include <istream>
+#include <random>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -26,7 +27,9 @@ bool ReadQuoted(std::istream& input, std::string& value)  // 저장 파일의 �
 bool SaveData::Save(const std::filesystem::path& path) const  // 문자열 데이터를 임시 파일을 거쳐 저장.
 {
   auto directory = path;                    // 폴더 경로이며 다음 처리 조건을 판단할 때 읽는다.
-  directory += ".tmp";
+  // Reserve a directory per write so an interrupted write cannot block future saves.
+  std::random_device nonce;
+  directory += ".tmp." + std::to_string(nonce()) + "." + std::to_string(nonce());
   std::error_code error;                    // 실패 원인이며 다음 처리 조건을 판단할 때 읽는다.
   if (!std::filesystem::create_directory(directory, error))
   {

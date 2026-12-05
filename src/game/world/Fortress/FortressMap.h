@@ -51,6 +51,7 @@ class FortressMap                           // 선체의 기본 격자와 모듈
     sf::Vector2i cell;                      // 설치 좌표다. 클릭한 칸에 걸쳐 있는 모듈의 인덱스 조회가 클릭한 타일을 찾고 화면 그리기가 배치 위치를 계산한다.
     const ModuleSpec* spec;                 // 입구에서 걸어갈 수 있는 칸 탐색, 설치 영역의 겹침·접촉·접근성 확인, 화면 그리기가 모듈의 크기와 장착 조건, 이미지를 읽는다.
     int hp;                                 // 입구에서 걸어갈 수 있는 칸 탐색과 사용 가능한 설치 모듈의 정의 목록 생성에서 파손 모듈을 판별할 때 사용한다.
+    std::size_t instance_id;
     bool flip;                              // 화면 그리기에서 모듈 그림의 가로 반전을 결정한다.
   };
 
@@ -74,6 +75,10 @@ class FortressMap                           // 선체의 기본 격자와 모듈
   bool Remove(sf::Vector2i cell);           // 선체 연결을 유지할 수 있으면 설치 모듈 제거.
   [[nodiscard]] std::optional<std::size_t> ModuleIndexAt(  // 클릭한 칸에 걸쳐 있는 모듈의 인덱스 조회.
       sf::Vector2i cell) const;             // 타일 칸.
+  [[nodiscard]] const std::vector<Module>& Modules() const { return modules_; }
+  int DamageExposedModule(int damage, bool& destroyed);
+  void RepairModule(std::size_t index, int hp);
+  [[nodiscard]] int HullBlockCount() const { return HullBlocks(); }
   [[nodiscard]] bool Has(std::string_view id) const;  // 해당 ID를 가진 가동 가능한 모듈이 있는지 확인.
   [[nodiscard]] std::vector<const ModuleSpec*> Specs() const;  // 사용 가능한 설치 모듈의 정의 목록 생성.
   [[nodiscard]] float DryMass() const;      // 화물을 제외한 선체와 모듈 질량 계산.
@@ -89,10 +94,13 @@ class FortressMap                           // 선체의 기본 격자와 모듈
   bool DamageHull(sf::Vector2i cell);       // 선체 블록을 파손 상태로 변경.
   int RestoreBreaches();                    // 비어 있는 파손 위치에 선체 블록 복구.
   [[nodiscard]] bool IsBreach(sf::Vector2i cell) const;  // 좌표가 파손 기록에 있는지 확인.
+  void DrawInteriorMotion(sf::RenderTarget& target, sf::RenderStates states,
+                          float shake, double seconds) const;
   void Draw(sf::RenderTarget& target, sf::RenderStates states,  // 선체와 설치한 모듈을 전달받은 위치에 그린다.
             const FortressArt& art, bool show_axles = false) const;  // 그리기에 사용할 이미지 자료. 표시 여부 바퀴 차축.
 
  private:
+  friend class JourneySave;
   friend class TestScene;
   explicit FortressMap(const std::vector<sf::Vector2i>& decks);  // 선체의 초기 벽과 층 구조를 구성한다.
   [[nodiscard]] bool InRoom(sf::Vector2i cell) const;  // 좌표가 성채 층 내부에 있는지 확인.
@@ -114,6 +122,7 @@ class FortressMap                           // 선체의 기본 격자와 모듈
   TileGrid grid_{kSize};                    // grid_는 기본 선체의 타일, decks_는 층마다 왼쪽 경계와 오른쪽 경계의 열 번호다.
                                             // breaches_는 파손 위치, extension_blocks_는 기본 격자 밖에 놓인 블록을 보관한다.
                                             // 선체 블록을 배치 또는 제거와 선체 블록을 파손 상태로 변경이 변경하며 충돌, 경로, 렌더링 함수가 읽는다.
+  std::size_t next_module_id_ = 0;
   std::vector<Module> modules_;             // 모듈의 배치 좌표와 초기 내구도 등록과 선체 연결을 유지할 수 있으면 설치 모듈 제거가 변경하며 화면 그리기, 사용 가능한 설치 모듈의 정의 목록 생성, 접근성 계산에서 사용한다.
   std::vector<sf::Vector2i> decks_;         // 성채 위에 층 추가가 확장하고 입구에서 해당 층에 닿을 수 있는지 확인과 좌표가 성채 층 내부에 있는지 확인이 층 경계를 읽는다.
   std::vector<sf::Vector2i> breaches_;      // 선체 블록을 파손 상태로 변경이 기록하고 좌표가 파손 기록에 있는지 확인과 비어 있는 파손 위치에 선체 블록 복구가 읽는다.

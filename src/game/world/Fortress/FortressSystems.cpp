@@ -12,6 +12,22 @@
 namespace game
 {
 
+namespace
+{
+float SupplyStock::* ReadProcessingResource(const JsonAsset& source,
+                                            const Json::Value& rule,
+                                            const char* key)
+{
+  const auto name = source.String(rule, key);
+  if (name == "scrap") return &SupplyStock::scrap;
+  if (name == "metal") return &SupplyStock::metal;
+  if (name == "parts") return &SupplyStock::parts;
+  if (name == "crude_oil") return &SupplyStock::crude_oil;
+  if (name == "fuel") return &SupplyStock::fuel;
+  source.Fail("unknown processing resource: " + name);
+}
+}  // namespace
+
 // 배치된 모듈은 카탈로그 항목의 주소를 보관한다.
 const std::vector<ModuleSpec>& ModuleCatalog()
 {
@@ -98,6 +114,19 @@ const std::vector<ModuleSpec>& ModuleCatalog()
         if (operation.isMember("cargo_capacity"))
           spec.operation.cargo_capacity =
               source.Number(operation, "cargo_capacity");
+        if (operation.isMember("processing"))
+        {
+          const auto& rule = source.Object(operation, "processing");
+          const ProcessingRecipe recipe{
+              ReadProcessingResource(source, rule, "input"),
+              ReadProcessingResource(source, rule, "output"),
+              source.Number(rule, "input_amount"), source.Number(rule, "output_amount"),
+              source.Number(rule, "fuel_amount"), source.Integer(rule, "ticks")};
+          if (recipe.input == recipe.output || recipe.input_amount <= 0.f ||
+              recipe.output_amount <= 0.f || recipe.fuel_amount < 0.f || recipe.ticks <= 0)
+            source.Fail("invalid processing rule for " + spec.id);
+          spec.operation.processing = recipe;
+        }
         if (spec.operation.fuel_per_tick < 0.f)
           source.Fail("negative fuel_per_tick: " + spec.id);
       }
@@ -178,6 +207,7 @@ float FortressSystems::CargoMass() const  // 재고의 총 질량 계산.
       supplyStock_.scrap +  // 적재물이며 호출 결과를 만드는 데 쓴다.
       supplyStock_.metal + supplyStock_.parts + supplyStock_.shells +
       supplyStock_.wood + supplyStock_.medicine + supplyStock_.fiber +
+      supplyStock_.crude_oil +
       supplyStock_.glass;
   return cargo * kMassPerSupplyUnit;
 }
@@ -255,6 +285,23 @@ void FortressSystems::Advance(
   }
 }
 
+void FortressSystems::RemapProcessing(const std::vector<std::size_t>& previous_ids,
+                                      const std::vector<std::size_t>& current_ids)
+{
+  std::vector<int> remapped;
+  remapped.reserve(current_ids.size());
+  // IDs increase in installation order, even when a destroyed module is repaired.
+  std::size_t previous = 0;
+  for (const auto id : current_ids)
+  {
+    while (previous < previous_ids.size() && previous_ids[previous] < id)
+      ++previous;
+    remapped.push_back(previous < previous_ids.size() && previous_ids[previous] == id
+                           ? ProcessingTicks(previous) : 0);
+  }
+  processing_ticks_.swap(remapped);
+}
+
 ModuleActivity FortressSystems::Activity(
     std::size_t module) const  // 모듈 가동 상태 조회.
 {
@@ -275,18 +322,20 @@ void FortressSystems::Tick(
   operations.power_supply = operations.power_demand = operations.crew_demand =
       0;
   operations.inactive_power = operations.inactive_crew = 0;
+  operations.production_efficiency = std::clamp(1.f - shake / 100.f, 0.25f, 1.f);
   int available_crew =
-      kWorkers;  // 발전 모듈에 인력을 먼저 배정한다. 그래야 소비 모듈을 처리할
+      Workers();  // 발전 모듈에 인력을 먼저 배정한다. 그래야 소비 모듈을 처리할
                  // 때 실제 발전량을 알 수 있다.
   constexpr int kSunriseMinute =
       6 * 60;  // 태양광 발전을 시작하는 게임 시각 06:00.
   constexpr int kSunsetMinute =
-      18 * 60;  // 태양광 발전을 멈추는 게임 시각 18:00.
+      20 * 60;  // 태양광 발전을 멈추는 게임 시각 20:00.
   const bool daylight =
       minute >= kSunriseMinute &&
       minute <
           kSunsetMinute;  // 낮 시간 여부이며 다음 처리 조건을 판단할 때 읽는다.
   activity_.assign(modules.size(), ModuleActivity::Running);
+  processing_ticks_.resize(modules.size());
   for (std::size_t index = 0; index < modules.size();
        ++index)  // 목록 인덱스이며 다음 처리 조건을 판단할 때 읽는다.
   {
@@ -369,8 +418,30 @@ void FortressSystems::Tick(
       available_crew -= module->crew;
       available_power += module->power;
 
+      if (operation.processing)
+      {
+        const auto& recipe = *operation.processing;
+        float& material = supplyStock_.*recipe.input;
+        float& product = supplyStock_.*recipe.output;
+        const float fuel_required = recipe.fuel_amount +
+            (recipe.input == &SupplyStock::fuel ? recipe.input_amount : 0.f);
+        const float net_output = recipe.output_amount -
+            (recipe.output == &SupplyStock::fuel ? recipe.fuel_amount : 0.f);
+        if (material < recipe.input_amount) activity_[index] = ModuleActivity::NoMaterial;
+        else if (supplyStock_.fuel < fuel_required) activity_[index] = ModuleActivity::NoFuel;
+        else if (product + net_output > Capacity(modules, recipe.output == &SupplyStock::fuel))
+          activity_[index] = ModuleActivity::StorageFull;
+        else if (++processing_ticks_[index] >= recipe.ticks)
+        {
+          material -= recipe.input_amount;
+          supplyStock_.fuel -= recipe.fuel_amount;
+          product += recipe.output_amount;
+          processing_ticks_[index] = 0;
+        }
+      }
+
       const float efficiency =
-          std::clamp(1.f - shake / 100.f, 0.25f, 1.f);  // 생산 효율.
+          operations.production_efficiency;  // 생산 효율.
       if (operation.water_per_tick > 0.f)
       {
         const float water_capacity = Capacity(modules);
@@ -391,18 +462,22 @@ void FortressSystems::DailyResource(
     const std::vector<const ModuleSpec*>& modules)
 {
   const float food_needed =
-      kResidents * (rationing ? 0.75f : 1.f);  // 식량 필요한 양.
-  operations.last_food = std::min(1.f, supplyStock_.food / food_needed);
-  operations.last_water = std::min(1.f, supplyStock_.water / kResidents);
+      residents_ * (rationing ? 0.75f : 1.f);  // 식량 필요한 양.
+  operations.last_food = food_needed > 0.f ? std::min(1.f, supplyStock_.food / food_needed) : 1.f;
+  operations.last_water = residents_ > 0 ? std::min(1.f, supplyStock_.water / residents_) : 1.f;
   supplyStock_.food = std::max(0.f, supplyStock_.food - food_needed);
-  supplyStock_.water = std::max(0.f, supplyStock_.water - kResidents);
+  supplyStock_.water = std::max(0.f, supplyStock_.water - residents_);
+  // 첫 플레이테스트 가설: 필수 배급을 절반도 채우지 못한 상태가 이틀 연속이면 이탈한다.
+  const bool severe_shortage = std::min(operations.last_food, operations.last_water) < 0.5f;
+  shortage_days_ = severe_shortage ? std::min(2, shortage_days_ + 1) : 0;
+  if (shortage_days_ >= 2) residents_ = std::max(0, residents_ - 2);
   operations.satisfaction = std::clamp(
       static_cast<int>(
           75.f - 35.f * (2.f - operations.last_food - operations.last_water)) -
-          tax * 6 - (rationing ? 10 : 0) - operations.inactive_power * 3,
+          tax * 6 - (rationing ? 10 : 0) - (shift_law_ ? 5 : 0) - operations.inactive_power * 3,
       0, 100);
   operations.last_tax =
-      kResidents * (0.6f + tax * 0.35f) * operations.satisfaction / 65.f;
+      residents_ * (0.6f + tax * 0.35f) * operations.satisfaction / 65.f;
   operations.last_upkeep = 0.f;
   for (const auto* module :
        modules)  // 현재 전력과 승무원 배정 조건을 검사하는 모듈.

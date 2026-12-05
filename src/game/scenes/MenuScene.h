@@ -2,6 +2,7 @@
 #define GAME_MENU_SCENE_H_
 
 #include <SFML/Graphics/RectangleShape.hpp>
+#include <SFML/Graphics/Text.hpp>
 
 #include "framework/Scene.h"
 
@@ -24,6 +25,7 @@ class MenuScene final : public framework::Scene  // 시작 화면의 입력과 �
  private:
   framework::Game& game_;                   // game_은 씬을 소유한 Game에 대한 참조이고 start_marker_는 시작 화면에 그리는 사각형이다.
                                             // 입력 처리가 플레이 씬 전환을 요청할 때 사용한다.
+  sf::Text controls_;
   sf::RectangleShape start_marker_{{180.f, 50.f}};  // 생성자에서 표시 속성을 정하고 화면 그리기에 전달한다.
 };
 }  // namespace game

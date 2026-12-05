@@ -41,6 +41,7 @@ class FortressMove
   FortressMove(FuelMode fuel_mode, Drive drive) : fuel_mode_(fuel_mode), drive_(drive) {}
 
  private:
+  friend class JourneySave;
   FuelMode fuel_mode_;
   Drive drive_;  // 성채의 구동 방식 전환이 변경하고 프레임 갱신과 화면 그리기가
   // 이동 계산과 다리 표시 여부를 선택한다.
