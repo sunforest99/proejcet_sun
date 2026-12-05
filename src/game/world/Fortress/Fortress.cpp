@@ -112,7 +112,7 @@ Fortress::PatrolDamage Fortress::TakePatrolHit(bool target_module)
   return {};
 }
 
-std::string_view Fortress::RepairModule(sf::Vector2i cell)
+std::string_view Fortress::ModuleRepairIssue(sf::Vector2i cell) const
 {
   if (!CanRepair()) return "Anchor before repairing modules";
   const auto index = map_.ModuleIndexAt(cell);
@@ -121,7 +121,14 @@ std::string_view Fortress::RepairModule(sf::Vector2i cell)
   if (module.hp == module.spec->hp) return "Module is already repaired";
   if (systems_.supplyStock_.scrap < 1.f) return "Module repair needs one scrap";
 
-  const bool was_destroyed = module.hp == 0;
+  return {};
+}
+
+std::string_view Fortress::RepairModule(sf::Vector2i cell)
+{
+  if (const auto issue = ModuleRepairIssue(cell); !issue.empty()) return issue;
+  const auto index = map_.ModuleIndexAt(cell);
+  const bool was_destroyed = map_.Modules()[*index].hp == 0;
   systems_.supplyStock_.scrap -= 1.f;
   map_.RepairModule(*index, 25);
   if (was_destroyed) RefreshModules();
@@ -135,8 +142,7 @@ float Fortress::ActiveModuleNoise() const
   {
     const auto& spec = *installed_specs_[index];
     if (systems_.Activity(index) != ModuleActivity::Running) continue;
-    if (spec.operation.fuel_per_tick > 0.f || spec.id == "smelter" ||
-        spec.id == "assembly_workshop" || spec.id == "oil_refinery")
+    if (spec.operation.fuel_per_tick > 0.f || spec.operation.processing)
       noise += 5.f;
   }
   return noise;
@@ -234,9 +240,9 @@ void Fortress::CollectNearby(WorldMap& world, bool scrap_only)
     if (fuel && fortressMove_.GetFuelMode() == FuelMode::Fixed) continue;
     auto& amount = fuel ? systems_.supplyStock_.fuel : systems_.supplyStock_.scrap;
     const float capacity = SupplyCapacity(fuel);
-    if (operations_ && amount >= capacity) continue;
-    if (!world.MineTile(cell)) continue;
     const float collected = static_cast<float>(world.SupplyYield(cell, *tile));
+    if (operations_ && collected > capacity - amount) continue;
+    if (!world.MineTile(cell)) continue;
     amount = operations_ ? std::min(capacity, amount + collected) : amount + collected;
     return;
   }
@@ -269,9 +275,9 @@ std::string Fortress::ModuleStatusAt(sf::Vector2i cell) const
     case ModuleActivity::StorageFull: status = "Output storage is full"; break;
   }
   std::string label = module.spec->name + ": " + status;
-  const auto& id = module.spec->id;
-  if (id == "smelter" || id == "assembly_workshop" || id == "oil_refinery")
-    label += " (" + std::to_string(systems_.ProcessingTicks(active_index)) + "/10 s)";
+  if (const auto& recipe = module.spec->operation.processing; recipe && module.hp > 0)
+    label += " (" + std::to_string(systems_.ProcessingTicks(active_index)) + "/" +
+             std::to_string(recipe->ticks) + " s)";
   if (module.hp < module.spec->hp)
     label += " (" + std::to_string(module.hp) + "/" + std::to_string(module.spec->hp) + " HP)";
   return label;

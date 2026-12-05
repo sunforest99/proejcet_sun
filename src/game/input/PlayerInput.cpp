@@ -157,6 +157,13 @@ void PlayerInput::HandleEvent(
       scene.player_ui_.UpdateDriveHud(scene);
       return;
     }
+    if (key->scancode == Key::F6)
+    {
+      ProcessMouseInput(scene);
+      scene.player_ui_.SetOperationsMessage(JourneySave::Write(scene, JourneySave::DefaultPath()));
+      scene.player_ui_.ShowOperations(scene);
+      return;
+    }
     if (scene.expedition_.Active()) return;
 
     switch (key->scancode)
@@ -224,26 +231,22 @@ void PlayerInput::HandleEvent(
       case Key::P:
         scene.fortress_.Systems().TogglePriority();
         break;
-      case Key::F6:
-        scene.player_ui_.SetOperationsMessage(JourneySave::Write(scene, JourneySave::DefaultPath()));
-        scene.player_ui_.UpdateOperationsHud(scene);
-        break;
       case Key::I:
         scene.player_ui_.ToggleInterior();
         break;
       case Key::U:
         scene.player_ui_.SetOperationsMessage(scene.fortress_.EnactShiftLaw());
-        scene.player_ui_.UpdateOperationsHud(scene);
+        scene.player_ui_.ShowOperations(scene);
         break;
       case Key::M:
         scene.player_ui_.SetOperationsMessage(scene.fortress_.BuyRouteFuel(scene.world_));
-        scene.player_ui_.UpdateOperationsHud(scene);
+        scene.player_ui_.ShowOperations(scene);
         break;
       case Key::J:
       case Key::K:
         scene.player_ui_.SetOperationsMessage(
             scene.fortress_.Trade(scene.world_, key->scancode == Key::J));
-        scene.player_ui_.UpdateOperationsHud(scene);
+        scene.player_ui_.ShowOperations(scene);
         break;
       case Key::L:
         scene.fortress_.Systems().EnactRationing();

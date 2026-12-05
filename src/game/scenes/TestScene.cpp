@@ -12,6 +12,7 @@
 
 #include "PlayScene.h"
 #include "framework/Game.h"
+#include "framework/SaveData.h"
 #include "game/GameManager.h"
 #include "game/JourneyProgress.h"
 #include "game/JourneySave.h"
@@ -185,7 +186,7 @@ void CheckShiftLaw()
           "The shift law affects satisfaction at the next settlement");
 }
 
-void CheckExpedition()
+void CheckExpedition(bool fill_storage_before_return)
 {
   const auto& layout = FortressMap::Haejin();
   WorldMap world(42, layout.Size());
@@ -210,6 +211,18 @@ void CheckExpedition()
           "Field supplies stay in the expedition bag");
   for (int frame = 0; frame < 44 && std::abs(expedition.Position().x - entry.x) > 8.f; ++frame)
     expedition.Move(world, 1.f, 0.05f);
+  if (fill_storage_before_return)
+  {
+    auto& stock = fortress.Systems().supplyStock_;
+    stock.scrap = fortress.SupplyCapacity();
+    stock.fuel = fortress.SupplyCapacity(true);
+    Require(expedition.Toggle(fortress, world) ==
+                "Expedition supplies delivered; excess discarded" &&
+                !expedition.Active() && stock.scrap == fortress.SupplyCapacity() &&
+                stock.fuel == fortress.SupplyCapacity(true),
+            "Returning to a full fortress discards only the overflow");
+    return;
+  }
   Require(expedition.Toggle(fortress, world) == "Expedition supplies delivered" &&
               !expedition.Active() && fortress.Scrap() == scrap && fortress.Fuel() == fuel,
           "Returning to the fortress transfers the bag contents");
@@ -473,7 +486,8 @@ void TestScene::RunChecks(framework::Game& game)
   CheckMetalProduction();
   CheckTradeAndRefinery();
   CheckShiftLaw();
-  CheckExpedition();
+  CheckExpedition(false);
+  CheckExpedition(true);
   CheckExpeditionPursuit();
   CheckPatrolRaid();
   CheckWaterCapacity();
@@ -607,9 +621,12 @@ void TestScene::RunChecks(framework::Game& game)
       ("project_sun_check_" + std::to_string(std::random_device{}()));
   Require(std::filesystem::create_directory(folder), "Save test reserves a private directory");
   const auto path = folder / "journey.save";
+  const auto abandoned = folder / "journey.save.tmp";
   try
   {
-    Require(JourneySave::Write(saved, path) == "Journey saved", "The journey saves to disk");
+    Require(std::filesystem::create_directory(abandoned), "Simulate an abandoned save reservation");
+    Require(JourneySave::Write(saved, path) == "Journey saved",
+            "An abandoned reservation does not prevent saving");
     auto loaded = JourneySave::Read(game, path);
     loaded->Update(0.f);
     Require(loaded->journey_run_.SaveState().leg == 2 && !loaded->journey_run_.Result(),
@@ -621,14 +638,61 @@ void TestScene::RunChecks(framework::Game& game)
                 GameManager::getInsetance().day == 3 &&
                 GameManager::getInsetance().minute == 720,
             "Loading restores position, hull, cargo, and game time");
+
+    framework::SaveData checkpoint;
+    Require(checkpoint.Load(path), "Read the checkpoint fixture");
+    auto& serialized = checkpoint.values_.at("journey");
+    Json::Value data;
+    Json::Reader reader;
+    Require(reader.parse(serialized, data), "Parse the checkpoint fixture");
+    const auto original_modules = data["modules"].size();
+    Json::Value processor;
+    processor["id"] = "oil_refinery";
+    processor["hp"] = ModuleById("oil_refinery").hp;
+    processor["flip"] = false;
+    processor["cell"].append(1);
+    processor["cell"].append(1);
+    processor["processing_ticks"] = 0;
+    auto destroyed = processor;
+    destroyed["hp"] = 0;
+    data["modules"].append(destroyed);
+    processor["processing_ticks"] = 7;
+    processor["cell"][0] = 6;
+    data["modules"].append(processor);
+    serialized = Json::writeString(Json::StreamWriterBuilder{}, data);
+    Require(checkpoint.Save(path), "Write a partially processed checkpoint");
+    loaded = JourneySave::Read(game, path);
+    Require(JourneySave::Write(*loaded, path) == "Journey saved" &&
+                checkpoint.Load(path) &&
+                reader.parse(checkpoint.values_.at("journey"), data) &&
+                data["modules"][original_modules + 1]["processing_ticks"].asInt() == 7,
+            "Processing progress survives round-trip even after a destroyed module");
+
+    data["mined"].append("invalid cell");
+    checkpoint.values_.at("journey") = Json::writeString(Json::StreamWriterBuilder{}, data);
+    Require(checkpoint.Save(path), "Write a malformed checkpoint");
+    bool rejected = false;
+    try
+    {
+      (void)JourneySave::Read(game, path);
+    }
+    catch (const std::runtime_error&)
+    {
+      rejected = true;
+    }
+    Require(rejected && GameManager::getInsetance().day == 3 &&
+                GameManager::getInsetance().minute == 720,
+            "Rejecting a malformed checkpoint leaves the existing clock intact");
   }
   catch (...)
   {
     std::filesystem::remove(path);
+    std::filesystem::remove(abandoned);
     std::filesystem::remove(folder);
     throw;
   }
   std::filesystem::remove(path);
+  std::filesystem::remove(abandoned);
   std::filesystem::remove(folder);
   spdlog::info("TestScene: construction, time, input and HUD checks passed");
 }

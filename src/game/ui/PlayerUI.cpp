@@ -57,6 +57,12 @@ PlayerUI::PlayerUI(framework::Resources& resources, bool use_korean_font)
   operations_hud_.setPosition({28.f, 26.f});
 }
 
+void PlayerUI::ShowOperations(const PlayScene& scene)
+{
+  showing_operations_ = true;
+  UpdateOperationsHud(scene);
+}
+
 void PlayerUI::ToggleOperations(const PlayScene& scene)
 {
   showing_operations_ = !showing_operations_;
@@ -106,9 +112,21 @@ void PlayerUI::UpdateDriveHud(const PlayScene& scene)            // 생성자와
   else if (tools.building)
   {
     const auto& spec = ModuleCatalog()[tools.selected_module];  // 모듈 정의이며 다음 처리 조건을 판단할 때 읽는다.
-    const auto issue = build_cell ? (tools.editing_hull ? scene.fortress_.Builder().HullEditIssue(scene.fortress_, *build_cell, true)  // 작업을 막는 이유.
-                                                     : scene.fortress_.Builder().BuildIssue(scene.fortress_, spec, *build_cell))
-                                   : std::string_view{};
+    const auto& fortress = scene.fortress_;
+    std::string_view issue;
+    if (build_cell)
+    {
+      if (!tools.editing_hull)
+        issue = fortress.Builder().BuildIssue(fortress, spec, *build_cell);
+      else if (!fortress.ModuleStatusAt(*build_cell).empty())
+      {
+        issue = fortress.ModuleRepairIssue(*build_cell);
+        if (issue.empty())
+          issue = korean_hud_ ? u8"좌클릭 수리 (고철 1)" : "Left click to repair (1 scrap)";
+      }
+      else
+        issue = fortress.Builder().HullEditIssue(fortress, *build_cell, true);
+    }
     auto message = !build_message_.empty() ? build_message_ : issue;  // 표시할 안내 내용이며 다음 처리 조건을 판단할 때 읽는다.
     if (message == "Not enough construction resources" && korean_hud_)
       message = u8"건설 자원 부족";

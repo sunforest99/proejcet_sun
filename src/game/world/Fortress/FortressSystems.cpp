@@ -12,6 +12,22 @@
 namespace game
 {
 
+namespace
+{
+float SupplyStock::* ReadProcessingResource(const JsonAsset& source,
+                                            const Json::Value& rule,
+                                            const char* key)
+{
+  const auto name = source.String(rule, key);
+  if (name == "scrap") return &SupplyStock::scrap;
+  if (name == "metal") return &SupplyStock::metal;
+  if (name == "parts") return &SupplyStock::parts;
+  if (name == "crude_oil") return &SupplyStock::crude_oil;
+  if (name == "fuel") return &SupplyStock::fuel;
+  source.Fail("unknown processing resource: " + name);
+}
+}  // namespace
+
 // 배치된 모듈은 카탈로그 항목의 주소를 보관한다.
 const std::vector<ModuleSpec>& ModuleCatalog()
 {
@@ -98,6 +114,19 @@ const std::vector<ModuleSpec>& ModuleCatalog()
         if (operation.isMember("cargo_capacity"))
           spec.operation.cargo_capacity =
               source.Number(operation, "cargo_capacity");
+        if (operation.isMember("processing"))
+        {
+          const auto& rule = source.Object(operation, "processing");
+          const ProcessingRecipe recipe{
+              ReadProcessingResource(source, rule, "input"),
+              ReadProcessingResource(source, rule, "output"),
+              source.Number(rule, "input_amount"), source.Number(rule, "output_amount"),
+              source.Number(rule, "fuel_amount"), source.Integer(rule, "ticks")};
+          if (recipe.input == recipe.output || recipe.input_amount <= 0.f ||
+              recipe.output_amount <= 0.f || recipe.fuel_amount < 0.f || recipe.ticks <= 0)
+            source.Fail("invalid processing rule for " + spec.id);
+          spec.operation.processing = recipe;
+        }
         if (spec.operation.fuel_per_tick < 0.f)
           source.Fail("negative fuel_per_tick: " + spec.id);
       }
@@ -372,26 +401,24 @@ void FortressSystems::Tick(
       available_crew -= module->crew;
       available_power += module->power;
 
-      if (module->id == "smelter" || module->id == "assembly_workshop" || module->id == "oil_refinery")
+      if (operation.processing)
       {
-        // 현실 10초 동안 가동하면 게임 시간 1시간분의 가공을 마친다.
-        const bool smelter = module->id == "smelter";
-        const bool refinery = module->id == "oil_refinery";
-        float& material = refinery ? supplyStock_.crude_oil
-                                   : smelter ? supplyStock_.scrap : supplyStock_.metal;
-        float& product = refinery ? supplyStock_.fuel
-                                  : smelter ? supplyStock_.metal : supplyStock_.parts;
-        const float input = refinery ? 6.f : smelter ? 10.f : 2.f;
-        const float output = refinery || smelter ? 4.f : 2.f;
-        const float fuel = smelter ? 1.f : 0.f;
-        if (material < input) activity_[index] = ModuleActivity::NoMaterial;
-        else if (supplyStock_.fuel < fuel) activity_[index] = ModuleActivity::NoFuel;
-        else if (product + output > Capacity(modules, refinery)) activity_[index] = ModuleActivity::StorageFull;
-        else if (++processing_ticks_[index] == 10)
+        const auto& recipe = *operation.processing;
+        float& material = supplyStock_.*recipe.input;
+        float& product = supplyStock_.*recipe.output;
+        const float fuel_required = recipe.fuel_amount +
+            (recipe.input == &SupplyStock::fuel ? recipe.input_amount : 0.f);
+        const float net_output = recipe.output_amount -
+            (recipe.output == &SupplyStock::fuel ? recipe.fuel_amount : 0.f);
+        if (material < recipe.input_amount) activity_[index] = ModuleActivity::NoMaterial;
+        else if (supplyStock_.fuel < fuel_required) activity_[index] = ModuleActivity::NoFuel;
+        else if (product + net_output > Capacity(modules, recipe.output == &SupplyStock::fuel))
+          activity_[index] = ModuleActivity::StorageFull;
+        else if (++processing_ticks_[index] >= recipe.ticks)
         {
-          material -= input;
-          product += output;
-          supplyStock_.fuel -= fuel;
+          material -= recipe.input_amount;
+          supplyStock_.fuel -= recipe.fuel_amount;
+          product += recipe.output_amount;
           processing_ticks_[index] = 0;
         }
       }

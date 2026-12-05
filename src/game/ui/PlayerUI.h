@@ -35,6 +35,7 @@ class PlayerUI
   void DrawGrowth(const PlayScene& scene, sf::RenderTarget& target) const;
   void SetExpeditionMessage(std::string_view message) { expedition_message_ = message; }
   void SetOperationsMessage(std::string_view message) { operations_message_ = message; }
+  void ShowOperations(const PlayScene& scene);
   void ToggleOperations(const PlayScene& scene);
   void SetBuildMessage(std::string_view message) { build_message_ = message; }
   void UpdateDriveHud(const PlayScene& scene);

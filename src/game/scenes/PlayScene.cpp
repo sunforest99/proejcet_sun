@@ -297,11 +297,13 @@ void PlayScene::Draw(sf::RenderTarget& target)
     auto ghost_size = tools.editing_hull || tools.placing_platform
                           ? sf::Vector2i(1, 1)
                           : spec.size;  // 건설 미리보기 도형 크기.
-    auto issue =
-        tools.editing_hull
-            ? fortress_.Builder().HullEditIssue(fortress_, *build_cell,
-                                                true)  // 작업을 막는 이유.
-            : fortress_.Builder().BuildIssue(fortress_, spec, *build_cell);
+    std::string_view issue;
+    if (!tools.editing_hull)
+      issue = fortress_.Builder().BuildIssue(fortress_, spec, *build_cell);
+    else if (!fortress_.ModuleStatusAt(*build_cell).empty())
+      issue = fortress_.ModuleRepairIssue(*build_cell);
+    else
+      issue = fortress_.Builder().HullEditIssue(fortress_, *build_cell, true);
     if (tools.placing_platform)
     {
       issue = {};

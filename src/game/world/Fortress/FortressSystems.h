@@ -4,6 +4,7 @@
 #include <SFML/System/Vector2.hpp>
 #include <SFML/Graphics/Rect.hpp>
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -42,6 +43,16 @@ struct ConstructionCost                     // 설치할 때 차감하고 취소
   int glass = 0;                            // 자원 결제와 하단 안내 갱신의 추가 비용 안내에 사용한다.
 };
 
+struct ProcessingRecipe
+{
+  float SupplyStock::*input;
+  float SupplyStock::*output;
+  float input_amount;
+  float output_amount;
+  float fuel_amount;
+  int ticks;
+};
+
 struct ModuleOperation                      // 모듈이 작동하기 위한 조건과 한 운영 틱의 소비량, 생산량, 추가 적재 한도다.
 {
   bool essential_service = false;           // 운영 갱신이 전력·인력 배정 시 필수 서비스와 나머지 모듈을 구분한다.
@@ -52,6 +63,7 @@ struct ModuleOperation                      // 모듈이 작동하기 위한 조
   float food_per_tick = 0.f;                // 운영 갱신에서 흔들림에 따른 효율을 곱해 식량 생산량을 구한다.
   float water_per_tick = 0.f;               // 운영 갱신에서 흔들림에 따른 효율을 곱해 물 생산량을 구한다.
   float fuel_capacity = 0.f;                // 모듈이 늘린 적재량을 포함한 보관 한도 계산이 연료 적재 한도 계산에 합산한다.
+  std::optional<ProcessingRecipe> processing;
   float cargo_capacity = 0.f;               // 모듈이 늘린 적재량을 포함한 보관 한도 계산이 일반 물자 적재 한도 계산에 합산한다.
 };
 

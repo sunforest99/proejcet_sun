@@ -42,6 +42,8 @@ void MenuScene::OnEvent(const sf::Event& event)  // 입력이 들어오면 Game�
     catch (const std::exception& error)
     {
       spdlog::error("Cannot start play: {}", error.what());
+      controls_.setString(std::string("Enter: New journey   R: Continue\n\n") +
+                          "Cannot start play: " + error.what());
     }
   }
 }

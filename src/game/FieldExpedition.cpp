@@ -24,10 +24,16 @@ std::string_view FieldExpedition::Toggle(Fortress& fortress, const WorldMap& wor
   if ((position_ - entry_).length() > TileGrid::kTileSize)
     return "Return to the fortress entrance";
   auto& stock = fortress.Systems().supplyStock_;
-  stock.scrap += scrap_;
-  stock.fuel += fuel_;
+  const float scrap_delivered = std::min<float>(
+      scrap_, std::max(0.f, fortress.SupplyCapacity() - stock.scrap));
+  const float fuel_delivered = std::min<float>(
+      fuel_, std::max(0.f, fortress.SupplyCapacity(true) - stock.fuel));
+  stock.scrap += scrap_delivered;
+  stock.fuel += fuel_delivered;
+  const bool overflow = scrap_delivered < scrap_ || fuel_delivered < fuel_;
   End();
-  return "Expedition supplies delivered";
+  return overflow ? "Expedition supplies delivered; excess discarded"
+                  : "Expedition supplies delivered";
 }
 
 void FieldExpedition::Move(const WorldMap& world, float direction, float seconds)

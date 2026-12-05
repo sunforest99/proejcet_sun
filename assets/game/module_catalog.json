@@ -114,6 +114,9 @@
     "assembly_workshop": {
       "display_name": "조립 공방",
       "construction": "craft",
+      "operation": {
+        "processing": { "input": "metal", "input_amount": 2, "output": "parts", "output_amount": 2, "fuel_amount": 0, "ticks": 10 }
+      },
       "width": 4,
       "height": 3,
       "mount": "interior",
@@ -2312,6 +2315,9 @@
     "smelter": {
       "display_name": "제련소",
       "construction": "craft",
+      "operation": {
+        "processing": { "input": "scrap", "input_amount": 10, "output": "metal", "output_amount": 4, "fuel_amount": 1, "ticks": 10 }
+      },
       "width": 4,
       "height": 3,
       "mount": "interior",
@@ -2334,7 +2340,10 @@
     "oil_refinery": {
       "display_name": "정제 설비",
       "construction": "craft",
-      "operation": { "requires_anchor": true },
+      "operation": {
+        "requires_anchor": true,
+        "processing": { "input": "crude_oil", "input_amount": 6, "output": "fuel", "output_amount": 4, "fuel_amount": 0, "ticks": 10 }
+      },
       "width": 4,
       "height": 3,
       "mount": "interior",

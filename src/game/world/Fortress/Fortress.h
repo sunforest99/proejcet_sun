@@ -99,6 +99,7 @@ class Fortress  // 성채 본체의 월드 위치와 운행 상태를 소유한�
     int module_hp;
   };
   PatrolDamage TakePatrolHit(bool target_module);
+  [[nodiscard]] std::string_view ModuleRepairIssue(sf::Vector2i cell) const;
   [[nodiscard]] std::string_view RepairModule(sf::Vector2i cell);
   [[nodiscard]] int HullBlockCount() const { return map_.HullBlockCount(); }
   [[nodiscard]] float ActiveModuleNoise() const;

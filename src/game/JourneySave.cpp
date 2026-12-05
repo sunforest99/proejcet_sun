@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <json/json.h>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 
@@ -135,6 +136,7 @@ std::string_view JourneySave::Write(const PlayScene& scene, const std::filesyste
       if (map.grid_.Get({x, y}) == Tile::Hull) root["hull"].append(Point({x, y}));
   for (const auto cell : map.extension_blocks_) root["extensions"].append(Point(cell));
   for (const auto cell : map.breaches_) root["breaches"].append(Point(cell));
+  std::size_t running_index = 0;
   for (const auto& module : map.modules_)
   {
     Json::Value entry;
@@ -142,6 +144,7 @@ std::string_view JourneySave::Write(const PlayScene& scene, const std::filesyste
     entry["id"] = module.spec->id;
     entry["hp"] = module.hp;
     entry["flip"] = module.flip;
+    if (module.hp > 0) entry["processing_ticks"] = systems.ProcessingTicks(running_index++);
     root["modules"].append(entry);
   }
   for (const auto& cell : scene.world_.mined_cells_)
@@ -181,12 +184,22 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
     Require(map.grid_.Set(ReadPoint(item), Tile::Hull));
   for (const auto& item : root["extensions"]) map.extension_blocks_.push_back(ReadPoint(item));
   for (const auto& item : root["breaches"]) map.breaches_.push_back(ReadPoint(item));
+  std::vector<int> processing_ticks;
   for (const auto& item : root["modules"])
   {
     Require(item.isObject() && item["id"].isString() && item["hp"].isInt() && item["flip"].isBool());
     const auto& spec = ModuleById(item["id"].asString());
     const int hp = item["hp"].asInt();
     Require(hp >= 0 && hp <= spec.hp);
+    if (item.isMember("processing_ticks"))
+      Require(item["processing_ticks"].isInt() && item["processing_ticks"].asInt() >= 0);
+    if (hp > 0)
+    {
+      const int ticks = item.get("processing_ticks", 0).asInt();
+      const auto& recipe = spec.operation.processing;
+      Require(ticks == 0 || (recipe && ticks < recipe->ticks));
+      processing_ticks.push_back(ticks);
+    }
     map.modules_.push_back({ReadPoint(item["cell"]), &spec, hp, item["flip"].asBool()});
   }
 
@@ -254,6 +267,27 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
   const int shortage_days = read_counter("shortage_days");
   Require(residents <= FortressSystems::kResidents && shortage_days <= 2);
   Require(leg_start_hull_hits <= hull_hits && leg_start_module_damage <= module_damage);
+  std::set<std::pair<int, int>> mined_cells;
+  for (const auto& item : root["mined"])
+  {
+    const auto cell = ReadPoint(item);
+    mined_cells.emplace(cell.x, cell.y);
+  }
+
+  auto& clock = GameManager::getInsetance();
+  struct ClockRollback
+  {
+    GameManager& clock;
+    int day;
+    int minute;
+    bool committed = false;
+    ~ClockRollback()
+    {
+      if (committed) return;
+      clock.day = day;
+      clock.minute = minute;
+    }
+  } rollback{clock, clock.day, clock.minute};
   auto scene = std::make_unique<PlayScene>(game, root["seed"].asUInt());
   scene->leg_net_ = leg_net;
   if (starting_hull > 0) scene->starting_hull_ = starting_hull;
@@ -274,6 +308,7 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
   fortress.fortressMove_.grounded_ = true;
   fortress.fortressMove_.anchor_progress_ = 1.f;
   fortress.RefreshModules();
+  fortress.systems_.processing_ticks_ = std::move(processing_ticks);
   fortress.systems_.supplyStock_ = stock;
   fortress.systems_.operations = operations;
   scene->last_leg_ = last_leg;
@@ -283,14 +318,9 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
   fortress.systems_.shift_law_ = root["shift_law"].asBool();
   fortress.systems_.residents_ = residents;
   fortress.systems_.shortage_days_ = shortage_days;
-  for (const auto& item : root["mined"])
-  {
-    const auto cell = ReadPoint(item);
-    scene->world_.mined_cells_.emplace(cell.x, cell.y);
-  }
+  scene->world_.mined_cells_ = std::move(mined_cells);
   scene->journey_.Update(scene->journey_.start_x_ + furthest * JourneyProgress::kPixelsPerKm);
 
-  auto& clock = GameManager::getInsetance();
   clock.day = root["day"].asInt();
   clock.minute = root["minute"].asInt();
   const auto recovered = run.value_or(JourneyRunState{
@@ -299,6 +329,7 @@ std::unique_ptr<PlayScene> JourneySave::Read(framework::Game& game, const std::f
   Require(scene->journey_run_.Restore(recovered));
   scene->FollowFortress();
   scene->player_ui_.UpdateDriveHud(*scene);
+  rollback.committed = true;
   return scene;
 }
 }  // namespace game
